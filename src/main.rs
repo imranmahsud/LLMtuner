@@ -8,12 +8,12 @@ use engine::EngineManager;
 use gateway::{build_router, AppState};
 use profiles::execute_autotune;
 use simd_bench::run_quick_silicon_bench;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::RwLock;
-use win_tuner::{query_memory_stats, tune_current_process};
+use win_tuner::{make_socket_non_inheritable, query_memory_stats, tune_current_process};
 
 fn detect_root_dir() -> PathBuf {
     if let Ok(p) = std::env::var("LLMTUNER_ROOT") {
@@ -23,7 +23,6 @@ fn detect_root_dir() -> PathBuf {
         }
     }
     if let Ok(exe) = std::env::current_exe() {
-        // Check exe dir, parent, or grandparent (e.g. target/release/LLMtuner.exe -> project root)
         let mut cur = exe.parent().map(|p| p.to_path_buf());
         for _ in 0..4 {
             if let Some(ref d) = cur {
@@ -35,6 +34,103 @@ fn detect_root_dir() -> PathBuf {
         }
     }
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+fn read_active_port(root: &Path) -> u16 {
+    let p = root.join("active_endpoint.json");
+    if let Ok(txt) = std::fs::read_to_string(p) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&txt) {
+            if let Some(port) = v.get("port").and_then(|x| x.as_u64()) {
+                return port as u16;
+            }
+        }
+    }
+    8080
+}
+
+fn write_active_endpoint(root: &Path, host: &str, port: u16, backend_port: u16) {
+    let p = root.join("active_endpoint.json");
+    let payload = serde_json::json!({
+        "host": host,
+        "port": port,
+        "backend_port": backend_port,
+        "url": format!("http://{host}:{port}"),
+        "hud_url": format!("http://{host}:{port}/hud"),
+        "openai_base_url": format!("http://{host}:{port}/v1"),
+        "anthropic_base_url": format!("http://{host}:{port}"),
+        "ollama_host": format!("http://{host}:{port}"),
+    });
+    if let Ok(s) = serde_json::to_string_pretty(&payload) {
+        let _ = std::fs::write(p, s);
+    }
+}
+
+async fn bind_gateway_listener(host: &str, preferred_port: u16, strict_port: bool) -> (TcpListener, u16) {
+    let mut candidates = vec![preferred_port];
+    if !strict_port {
+        for &p in &[8088_u16, 8090, 8095, 8880, 18080, 18088] {
+            if p != preferred_port {
+                candidates.push(p);
+            }
+        }
+    }
+
+    let mut last_err = String::new();
+    for port in candidates {
+        let addr = format!("{host}:{port}");
+        match TcpListener::bind(&addr).await {
+            Ok(listener) => {
+                #[cfg(windows)]
+                {
+                    use std::os::windows::io::AsRawSocket;
+                    make_socket_non_inheritable(listener.as_raw_socket());
+                }
+                if port != preferred_port {
+                    println!(
+                        "  [PORT] {host}:{preferred_port} is occupied by another service; automatically bound {host}:{port}"
+                    );
+                }
+                return (listener, port);
+            }
+            Err(e) => {
+                last_err = format!("{addr} -> {e}");
+            }
+        }
+    }
+
+    eprintln!("  [ERROR] Could not bind any local gateway port ({last_err}).");
+    eprintln!("  Pass an explicit free port with: LLMtuner.exe serve --port 9090");
+    std::process::exit(1);
+}
+
+async fn pick_free_backend_port(preferred: u16, avoid_gateway: u16) -> u16 {
+    let mut candidates = vec![preferred];
+    for p in 8081_u16..=8130_u16 {
+        if p != preferred {
+            candidates.push(p);
+        }
+    }
+    for p in candidates {
+        if p == avoid_gateway {
+            continue;
+        }
+        if let Ok(test_listener) = TcpListener::bind(("127.0.0.1", p)).await {
+            drop(test_listener);
+            return p;
+        }
+    }
+    preferred
+}
+
+fn open_browser_url(url: &str) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = std::process::Command::new("cmd")
+            .args(["/C", "start", "", url])
+            .creation_flags(0x08000000)
+            .spawn();
+    }
 }
 
 #[tokio::main]
@@ -62,7 +158,9 @@ async fn main() {
         "serve" | _ => {
             let mut host = "127.0.0.1".to_string();
             let mut port: u16 = 8080;
+            let mut strict_port = false;
             let mut backend_port: u16 = 8081;
+            let mut open_browser = false;
             let mut i = if cmd == "serve" { 1 } else { 0 };
             while i < args.len() {
                 match args[i].as_str() {
@@ -72,27 +170,43 @@ async fn main() {
                     }
                     "--port" if i + 1 < args.len() => {
                         port = args[i + 1].parse().unwrap_or(8080);
+                        strict_port = true;
                         i += 1;
                     }
                     "--backend-port" if i + 1 < args.len() => {
                         backend_port = args[i + 1].parse().unwrap_or(8081);
                         i += 1;
                     }
+                    "--open" => {
+                        open_browser = true;
+                    }
                     _ => {}
                 }
                 i += 1;
             }
-            run_server(&host, port, backend_port).await;
+            run_server(&host, port, strict_port, backend_port, open_browser).await;
         }
     }
 }
 
-async fn run_server(host: &str, port: u16, backend_port: u16) {
+async fn run_server(
+    host: &str,
+    preferred_port: u16,
+    strict_port: bool,
+    preferred_backend_port: u16,
+    open_browser: bool,
+) {
     let root = detect_root_dir();
+
+    // Bind gateway socket FIRST (non-inheritable!) before spawning backend child processes
+    let (listener, port) = bind_gateway_listener(host, preferred_port, strict_port).await;
+    let backend_port = pick_free_backend_port(preferred_backend_port, port).await;
+    write_active_endpoint(&root, host, port, backend_port);
+
     println!("================================================================");
     println!("  LLMtuner Native Zen 3 Engine & Universal Harness Gateway");
     println!("  Root     : {}", root.display());
-    println!("  Web HUD  : http://{host}:{port}");
+    println!("  Web HUD  : http://{host}:{port}/hud");
     println!("  OpenAI   : http://{host}:{port}/v1");
     println!("  Anthropic: http://{host}:{port}/v1/messages");
     println!("  Ollama   : http://{host}:{port}/api");
@@ -122,21 +236,24 @@ async fn run_server(host: &str, port: u16, backend_port: u16) {
     });
 
     let app = build_router(state);
-    let addr = format!("{host}:{port}");
-    let listener = TcpListener::bind(&addr)
-        .await
-        .unwrap_or_else(|e| panic!("Failed to bind {addr}: {e}"));
-    println!("  [READY] Listening on http://{addr}");
+    println!("  [READY] Listening on http://{host}:{port}/hud");
+    if open_browser {
+        open_browser_url(&format!("http://{host}:{port}/hud"));
+    }
     axum::serve(listener, app).await.unwrap();
 }
 
 fn run_cli_bench() {
     let hw = run_quick_silicon_bench();
     let mem = query_memory_stats();
-    println!("{}", serde_json::to_string_pretty(&serde_json::json!({
-        "silicon": hw,
-        "memory": mem
-    })).unwrap());
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&serde_json::json!({
+            "silicon": hw,
+            "memory": mem
+        }))
+        .unwrap()
+    );
 }
 
 fn run_cli_models() {
@@ -155,36 +272,42 @@ fn run_cli_models() {
 }
 
 fn run_cli_env() {
+    let root = detect_root_dir();
+    let port = read_active_port(&root);
     println!("# PowerShell — Plug LLMtuner into Claude Code, Codex, OpenAI, CrewAI, LangChain, Ollama:");
-    println!("$env:OPENAI_BASE_URL = \"http://127.0.0.1:8080/v1\"");
+    println!("$env:OPENAI_BASE_URL = \"http://127.0.0.1:{port}/v1\"");
     println!("$env:OPENAI_API_KEY = \"LLMtuner-local\"");
-    println!("$env:ANTHROPIC_BASE_URL = \"http://127.0.0.1:8080\"");
+    println!("$env:ANTHROPIC_BASE_URL = \"http://127.0.0.1:{port}\"");
     println!("$env:ANTHROPIC_API_KEY = \"LLMtuner-local\"");
-    println!("$env:OLLAMA_HOST = \"http://127.0.0.1:8080\"");
+    println!("$env:OLLAMA_HOST = \"http://127.0.0.1:{port}\"");
 }
 
 async fn run_cli_autotune(target: &str) {
-    // If daemon is already running on 8080, trigger via HTTP and stream progress
-    if let Ok(mut stream) = TcpStream::connect(("127.0.0.1", 8080)).await {
+    let root = detect_root_dir();
+    let port = read_active_port(&root);
+    if let Ok(mut stream) = TcpStream::connect(("127.0.0.1", port)).await {
         let payload = serde_json::to_vec(&serde_json::json!({ "target": target })).unwrap();
         let req = format!(
-            "POST /api/autotune HTTP/1.1\r\nHost: 127.0.0.1:8080\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            "POST /api/autotune HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
             payload.len()
         );
         let _ = stream.write_all(req.as_bytes()).await;
         let _ = stream.write_all(&payload).await;
         drop(stream);
 
-        println!("[LLMtuner] Triggered Auto-Tune ('{target}') on running daemon (127.0.0.1:8080)...");
+        println!(
+            "[LLMtuner] Triggered Auto-Tune ('{target}') on running daemon (127.0.0.1:{port})..."
+        );
         let mut last_msg = String::new();
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            let Ok(mut st_stream) = TcpStream::connect(("127.0.0.1", 8080)).await else {
+            let Ok(mut st_stream) = TcpStream::connect(("127.0.0.1", port)).await else {
                 break;
             };
-            let _ = st_stream
-                .write_all(b"GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:8080\r\nConnection: close\r\n\r\n")
-                .await;
+            let get_req = format!(
+                "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
+            );
+            let _ = st_stream.write_all(get_req.as_bytes()).await;
             let mut reader = BufReader::new(st_stream);
             let mut skip = true;
             let mut body = String::new();
@@ -231,16 +354,17 @@ async fn run_cli_autotune(target: &str) {
         return;
     }
 
-    // Standalone CLI execution when daemon is not running
-    let root = detect_root_dir();
     println!(
         "[LLMtuner] Running standalone hardware Auto-Tune ('{target}') in {}",
         root.display()
     );
-    let engine = EngineManager::new(root, 8089);
+    let bport = pick_free_backend_port(8089, 0).await;
+    let engine = EngineManager::new(root, bport);
     match execute_autotune(engine.clone(), target.to_string()).await {
         Ok(()) => {
-            println!("[LLMtuner] Auto-Tune complete! Saved optimal profiles to profiles\\optimal_profiles.json.");
+            println!(
+                "[LLMtuner] Auto-Tune complete! Saved optimal profiles to profiles\\optimal_profiles.json."
+            );
         }
         Err(e) => {
             eprintln!("[LLMtuner] Auto-Tune error: {e}");
@@ -250,11 +374,17 @@ async fn run_cli_autotune(target: &str) {
 }
 
 async fn run_cli_status() {
-    let Ok(mut stream) = TcpStream::connect(("127.0.0.1", 8080)).await else {
-        eprintln!("LLMtuner daemon is not running on 127.0.0.1:8080. Start it with: LLMtuner.exe serve");
+    let root = detect_root_dir();
+    let port = read_active_port(&root);
+    let Ok(mut stream) = TcpStream::connect(("127.0.0.1", port)).await else {
+        eprintln!(
+            "LLMtuner daemon is not running on 127.0.0.1:{port}. Start it with: .\\start-llmtuner.bat"
+        );
         std::process::exit(1);
     };
-    let req = "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:8080\r\nConnection: close\r\n\r\n";
+    let req = format!(
+        "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
+    );
     let _ = stream.write_all(req.as_bytes()).await;
     let mut reader = BufReader::new(stream);
     let mut skip_headers = true;
@@ -285,8 +415,12 @@ async fn run_cli_prompt(prompt: &str) {
     } else {
         prompt
     };
-    let Ok(mut stream) = TcpStream::connect(("127.0.0.1", 8080)).await else {
-        eprintln!("LLMtuner daemon is not running on 127.0.0.1:8080. Start it with: LLMtuner.exe serve");
+    let root = detect_root_dir();
+    let port = read_active_port(&root);
+    let Ok(mut stream) = TcpStream::connect(("127.0.0.1", port)).await else {
+        eprintln!(
+            "LLMtuner daemon is not running on 127.0.0.1:{port}. Start it with: .\\start-llmtuner.bat"
+        );
         std::process::exit(1);
     };
     let payload = serde_json::to_vec(&serde_json::json!({
@@ -295,7 +429,7 @@ async fn run_cli_prompt(prompt: &str) {
     }))
     .unwrap();
     let hdr = format!(
-        "POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:8080\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         payload.len()
     );
     let _ = stream.write_all(hdr.as_bytes()).await;

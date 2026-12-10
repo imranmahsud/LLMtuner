@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::mem::{size_of, zeroed};
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+use windows_sys::Win32::Foundation::{CloseHandle, SetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
     SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
@@ -81,6 +81,12 @@ pub fn tune_current_process() {
         let cur = GetCurrentProcess();
         let _ = SetPriorityClass(cur, HIGH_PRIORITY_CLASS);
         disable_eco_qos_on_handle(cur);
+    }
+}
+
+pub fn make_socket_non_inheritable(raw_sock: u64) {
+    unsafe {
+        let _ = SetHandleInformation(raw_sock as HANDLE, HANDLE_FLAG_INHERIT, 0);
     }
 }
 

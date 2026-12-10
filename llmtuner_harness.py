@@ -7,10 +7,19 @@ from typing import Any, Dict, Generator, List, Optional
 class LLMtunerHarness:
     def __init__(
         self,
-        base_url: str = "http://127.0.0.1:8080",
+        base_url: Optional[str] = None,
         api_key: str = "LLMtuner-local",
         timeout: int = 300,
     ):
+        if base_url is None:
+            ep_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "active_endpoint.json")
+            base_url = "http://127.0.0.1:8080"
+            if os.path.exists(ep_path):
+                try:
+                    with open(ep_path, "r", encoding="utf-8") as f:
+                        base_url = json.load(f).get("url", base_url)
+                except Exception:
+                    pass
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.timeout = timeout
