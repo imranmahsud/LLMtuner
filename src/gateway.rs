@@ -39,7 +39,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/metrics", get(llama_get_metrics))
         .route("/tokenize", post(llama_post_tokenize))
         .route("/detokenize", post(llama_post_detokenize))
-        // AG-LLM Telemetry & Engine Control Plane
+        // LLMtuner Telemetry & Engine Control Plane
         .route("/api/status", get(api_status))
         .route("/api/config", post(api_update_config))
         .route("/api/autotune", post(api_start_autotune))
@@ -89,7 +89,7 @@ async fn cors_preflight_or_404(method: Method) -> Response {
         with_cors(
             (
                 StatusCode::NOT_FOUND,
-                Json(json!({"error": {"message": "Endpoint not found on AG-LLM gateway"}})),
+                Json(json!({"error": {"message": "Endpoint not found on LLMtuner gateway"}})),
             )
                 .into_response(),
         )
@@ -453,7 +453,7 @@ async fn openai_models(State(st): State<Arc<AppState>>) -> Response {
                 "id": m.id,
                 "object": "model",
                 "created": 1765000000,
-                "owned_by": "ag-llm-local",
+                "owned_by": "LLMtuner-local",
                 "active": m.id == active_id,
                 "meta": {
                     "name": m.name,
@@ -468,7 +468,7 @@ async fn openai_models(State(st): State<Arc<AppState>>) -> Response {
         "id": "default",
         "object": "model",
         "created": 1765000000,
-        "owned_by": "ag-llm-local",
+        "owned_by": "LLMtuner-local",
         "active": true
     }));
 
@@ -702,13 +702,13 @@ async fn openai_responses_adapter(
                 .unwrap_or("");
             let usage = val.get("usage").cloned().unwrap_or_else(|| json!({}));
             let resp = json!({
-                "id": "resp_agllm_1",
+                "id": "resp_llmtuner_1",
                 "object": "response",
                 "status": "completed",
                 "model": active_id,
                 "output": [{
                     "type": "message",
-                    "id": "msg_agllm_1",
+                    "id": "msg_llmtuner_1",
                     "status": "completed",
                     "role": "assistant",
                     "content": [{
@@ -991,7 +991,7 @@ async fn anthropic_messages(
                     .unwrap_or(0);
 
                 let resp = json!({
-                    "id": "msg_agllm_01",
+                    "id": "msg_llmtuner_01",
                     "type": "message",
                     "role": "assistant",
                     "model": req_model,
@@ -1035,7 +1035,7 @@ async fn stream_anthropic_sse(
         let start_ev = json!({
             "type": "message_start",
             "message": {
-                "id": "msg_agllm_stream",
+                "id": "msg_llmtuner_stream",
                 "type": "message",
                 "role": "assistant",
                 "model": req_model,
@@ -1290,7 +1290,7 @@ async fn send_anthropic_event(
 // ============================================================================
 
 async fn ollama_version() -> Response {
-    with_cors(Json(json!({ "version": "0.6.0-agllm-znver3" })).into_response())
+    with_cors(Json(json!({ "version": "0.6.0-llmtuner-znver3" })).into_response())
 }
 
 async fn ollama_tags(State(st): State<Arc<AppState>>) -> Response {
@@ -1305,7 +1305,7 @@ async fn ollama_tags(State(st): State<Arc<AppState>>) -> Response {
                 "model": m.id,
                 "modified_at": "2026-12-10T00:00:00Z",
                 "size": (m.size_gib * 1073741824.0) as u64,
-                "digest": "agllm-znver3",
+                "digest": "llmtuner-znver3",
                 "details": {
                     "format": "gguf",
                     "family": "qwen",
@@ -1326,7 +1326,7 @@ async fn ollama_ps(State(st): State<Arc<AppState>>) -> Response {
                 "name": t.active_model_id,
                 "model": t.active_model_id,
                 "size": 0,
-                "digest": "agllm-znver3"
+                "digest": "llmtuner-znver3"
             }]
         }))
         .into_response(),

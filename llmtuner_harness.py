@@ -4,11 +4,11 @@ import urllib.request
 from typing import Any, Dict, Generator, List, Optional
 
 
-class AGLLMHarness:
+class LLMtunerHarness:
     def __init__(
         self,
         base_url: str = "http://127.0.0.1:8080",
-        api_key: str = "ag-llm-local",
+        api_key: str = "LLMtuner-local",
         timeout: int = 300,
     ):
         self.base_url = base_url.rstrip("/")
@@ -126,7 +126,7 @@ class AGLLMHarness:
 if __name__ == "__main__":
     import sys
 
-    client = AGLLMHarness()
+    client = LLMtunerHarness()
     q = " ".join(sys.argv[1:]) or "Reply with READY and your active architecture in one short line."
     for token in client.stream(q):
         print(token, end="", flush=True)

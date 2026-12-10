@@ -9,7 +9,7 @@ def generate_models_and_benchmarks_md(bench_data):
     models = bench_data["models"]
 
     lines = [
-        "# AG-LLM — Model Benchmark Matrix & Direct Download Links",
+        "# LLMtuner — Model Benchmark Matrix & Direct Download Links",
         "",
         f"**Reference Benchmark Hardware**: `{hw['cpu_arch']}` (`{hw['physical_cores']}C/{hw['logical_threads']}T`, `{hw['fp32_fma_gflops']} GFLOPS` FP32 FMA, `{hw['ddr4_read_gbps']} GB/s` DDR4-3200 Read, `AMD Radeon Vega 7 UMA Vulkan 1.3`).",
         "",
@@ -67,7 +67,7 @@ def generate_models_and_benchmarks_md(bench_data):
             "",
             "## 3. Quick Setup on Another Windows PC",
             "",
-            "1. Extract `AG-LLM-Portable-Win64.zip` to any folder (e.g. `C:\\AG-LLM`).",
+            "1. Extract `LLMtuner-Portable-Win64.zip` to any folder (e.g. `C:\\LLMtuner`).",
             "2. Download models automatically at multi-stream speed:",
             "   ```bat",
             "   download-models.bat list",
@@ -75,7 +75,7 @@ def generate_models_and_benchmarks_md(bench_data):
             "   download-models.bat qwen4-35b-a3b",
             "   ```",
             "   *(Or click any direct `.gguf` link above / inside `http://127.0.0.1:8080/hud` -> `Models` button and drop into `models\\<model-id>\\`).*",
-            "3. Double-click `start-ag-llm.bat` to start the native server (`http://127.0.0.1:8080/hud`) and universal harness gateway (`OpenAI` + `Anthropic/Claude Code` + `Ollama`).",
+            "3. Double-click `start-llmtuner.bat` to start the native server (`http://127.0.0.1:8080/hud`) and universal harness gateway (`OpenAI` + `Anthropic/Claude Code` + `Ollama`).",
             "",
         ]
     )
@@ -94,19 +94,19 @@ def main():
         f.write(md_text)
 
     dist_root = os.path.join(root, "dist")
-    pkg_dir = os.path.join(dist_root, "AG-LLM-Portable")
+    pkg_dir = os.path.join(dist_root, "LLMtuner-Portable")
     if os.path.exists(pkg_dir):
         shutil.rmtree(pkg_dir)
     os.makedirs(pkg_dir, exist_ok=True)
 
     # Copy top-level executables, scripts, and docs (NO models!)
     top_files = [
-        "ag-llm.exe",
-        "start-ag-llm.bat",
+        "LLMtuner.exe",
+        "start-llmtuner.bat",
         "download-models.bat",
         "autotune-models.bat",
         "harness-env.ps1",
-        "ag_llm_harness.py",
+        "llmtuner_harness.py",
         "README.md",
         "MODELS_AND_BENCHMARKS.md",
     ]
@@ -156,7 +156,7 @@ def main():
         )
 
     # Create clean ZIP archive
-    zip_path = os.path.join(dist_root, "AG-LLM-Portable-Win64.zip")
+    zip_path = os.path.join(dist_root, "LLMtuner-Portable-Win64.zip")
     if os.path.exists(zip_path):
         os.remove(zip_path)
 
@@ -164,7 +164,7 @@ def main():
         for dirpath, _, filenames in os.walk(pkg_dir):
             for fn in sorted(filenames):
                 full_p = os.path.join(dirpath, fn)
-                arcname = os.path.join("AG-LLM-Portable", os.path.relpath(full_p, pkg_dir))
+                arcname = os.path.join("LLMtuner-Portable", os.path.relpath(full_p, pkg_dir))
                 zf.write(full_p, arcname)
 
     sz_mb = os.path.getsize(zip_path) / (1024 * 1024)

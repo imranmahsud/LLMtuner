@@ -1,4 +1,4 @@
-# AG-LLM (LLMtuner) — Local LLM Auto-Tuner & Multi-Protocol Gateway
+# LLMtuner — Local LLM Auto-Tuner & Multi-Protocol Gateway
 
 High-speed local LLM runner, automatic per-model hardware tuner, live telemetry Web HUD (`http://127.0.0.1:8080/hud`), and 3-protocol API gateway (**OpenAI** + **Anthropic / Claude Code** + **Ollama**).
 
@@ -24,8 +24,8 @@ High-speed local LLM runner, automatic per-model hardware tuner, live telemetry 
 | Platform | Status | Details |
 |---|---|---|
 | **Windows 10 / 11 (x64)** | **Natively Supported** | Primary target. Uses Win32 APIs (`GlobalMemoryStatusEx`, `HIGH_PRIORITY_CLASS`, EcoQoS bypass, Job Objects) in `src/win_tuner.rs` and Windows `llama-server.exe` backends. |
-| **Linux (x86_64)** | **Not Native (Client / Porting)** | Current `v1.0.0` source depends on `windows-sys` (`src/win_tuner.rs`) and `.exe`/`.bat` launchers. To run on Linux, either:<br>1. **Connect from Linux** to an AG-LLM gateway running on a Windows host over HTTP.<br>2. **Run under Wine / Proton** (CPU backend works; Vulkan depends on Wine Vulkan ICD).<br>3. **Port natively** by gating `src/win_tuner.rs` behind `#[cfg(windows)]` with a `/proc/meminfo` + `nice` `#[cfg(unix)]` fallback and supplying Linux `llama-server` binaries. |
-| **macOS (Apple Silicon / Intel)** | **Not Native (Client Only)** | Not supported as a host binary (`windows-sys` + x86-64-v3 flags in `.cargo/config.toml`). macOS clients can connect to a Windows AG-LLM host via OpenAI/Anthropic/Ollama endpoints. |
+| **Linux (x86_64)** | **Not Native (Client / Porting)** | Current `v1.0.0` source depends on `windows-sys` (`src/win_tuner.rs`) and `.exe`/`.bat` launchers. To run on Linux, either:<br>1. **Connect from Linux** to an LLMtuner gateway running on a Windows host over HTTP.<br>2. **Run under Wine / Proton** (CPU backend works; Vulkan depends on Wine Vulkan ICD).<br>3. **Port natively** by gating `src/win_tuner.rs` behind `#[cfg(windows)]` with a `/proc/meminfo` + `nice` `#[cfg(unix)]` fallback and supplying Linux `llama-server` binaries. |
+| **macOS (Apple Silicon / Intel)** | **Not Native (Client Only)** | Not supported as a host binary (`windows-sys` + x86-64-v3 flags in `.cargo/config.toml`). macOS clients can connect to a Windows LLMtuner host via OpenAI/Anthropic/Ollama endpoints. |
 | **CPU Requirement** | **x86-64-v3** | Compiled with `AVX2`, `FMA`, `BMI2`, `F16C`, `LZCNT`, `POPCNT` (Intel Haswell 4th-gen+ / AMD Excavator or Ryzen+). |
 | **GPU Acceleration** | **Vulkan 1.3** | Supports AMD Radeon (iGPU/dGPU), Intel Iris/Arc, and NVIDIA GTX/RTX via `engine/vulkan/llama-server.exe`. |
 
@@ -55,10 +55,10 @@ See [MODELS_AND_BENCHMARKS.md](MODELS_AND_BENCHMARKS.md) for the complete 36-run
 
 ### Option A: Building from Source
 1. **Prerequisites**: Install the [Rust toolchain](https://rustup.rs/) (MSVC target) on Windows x64.
-2. **Build `ag-llm.exe`**:
+2. **Build `LLMtuner.exe`**:
    ```powershell
    cargo build --release
-   Copy-Item target\release\ag-llm.exe .\ag-llm.exe
+   Copy-Item target\release\LLMtuner.exe .\LLMtuner.exe
    ```
 3. **Add `llama.cpp` Engine Binaries**:
    Download the official Windows `llama.cpp` release binaries (`llama-bXXXX-bin-win-avx2-x64.zip` and `llama-bXXXX-bin-win-vulkan-x64.zip` from [ggerganov/llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases)) and extract them into:
@@ -74,15 +74,15 @@ See [MODELS_AND_BENCHMARKS.md](MODELS_AND_BENCHMARKS.md) for the complete 36-run
    ```
    Or drop any custom `.gguf` file into `models\<model-name>\` (if it has a companion `mtp-*.gguf` or `dflash-*.gguf`, place it in the same folder for automatic pairing).
 2. **Start the Server & Web HUD**:
-   Double-click `start-ag-llm.bat` or run:
+   Double-click `start-llmtuner.bat` or run:
    ```powershell
-   .\ag-llm.exe serve
+   .\LLMtuner.exe serve
    ```
    Open `http://127.0.0.1:8080/hud` in your browser.
 3. **Run Hardware Auto-Tune**:
    Double-click `autotune-models.bat` or run:
    ```powershell
-   .\ag-llm.exe autotune all
+   .\LLMtuner.exe autotune all
    ```
 
 ---
@@ -97,13 +97,13 @@ Load all three protocol environment variables in PowerShell:
 1. **Claude Code / Anthropic SDK**:
    ```powershell
    $env:ANTHROPIC_BASE_URL = "http://127.0.0.1:8080"
-   $env:ANTHROPIC_API_KEY  = "ag-llm-local"
+   $env:ANTHROPIC_API_KEY  = "LLMtuner-local"
    claude --model default
    ```
 2. **OpenAI SDK / Codex CLI / Aider / Cline / Cursor**:
    ```powershell
    $env:OPENAI_BASE_URL = "http://127.0.0.1:8080/v1"
-   $env:OPENAI_API_KEY  = "ag-llm-local"
+   $env:OPENAI_API_KEY  = "LLMtuner-local"
    ```
 3. **Ollama-Compatible Tools**:
    ```powershell
@@ -111,11 +111,11 @@ Load all three protocol environment variables in PowerShell:
    ```
 4. **Python Zero-Dependency Client & Native CLI**:
    ```powershell
-   python ag_llm_harness.py
-   .\ag-llm.exe run "Write a lock-free C11 SPSC ring buffer"
-   .\ag-llm.exe models
-   .\ag-llm.exe bench
-   .\ag-llm.exe status
+   python llmtuner_harness.py
+   .\LLMtuner.exe run "Write a lock-free C11 SPSC ring buffer"
+   .\LLMtuner.exe models
+   .\LLMtuner.exe bench
+   .\LLMtuner.exe status
    ```
 
 ---
@@ -141,9 +141,9 @@ Load all three protocol environment variables in PowerShell:
 ├── profiles/
 │   └── optimal_profiles.json     # Saved hardware-tuned profiles
 ├── MODELS_AND_BENCHMARKS.md      # Full benchmark tables & HuggingFace links
-├── ag_llm_harness.py             # Zero-dependency Python client
+├── llmtuner_harness.py             # Zero-dependency Python client
 ├── download-models.bat           # Interactive Windows model downloader
 ├── autotune-models.bat           # One-click auto-tune launcher
-├── start-ag-llm.bat              # Server & HUD launcher
+├── start-llmtuner.bat              # Server & HUD launcher
 └── harness-env.ps1               # PowerShell environment setup for harnesses
 ```

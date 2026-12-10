@@ -25,7 +25,7 @@ REM Zero-dependency fallback: built-in Windows 10/11 curl.exe with resume (-C -)
 set CHOICE=%~1
 if "%CHOICE%"=="" (
     echo ======================================================================
-    echo   AG-LLM Zero-Dependency Model Downloader ^(Windows curl.exe Mode^)
+    echo   LLMtuner Zero-Dependency Model Downloader ^(Windows curl.exe Mode^)
     echo ======================================================================
     echo   1 / qwen3.5-2b          : Qwen3.5-2B UD-Q4_K_XL ^(1.25 GiB^)
     echo   2 / lfm3-1.7b           : LiquidAI LFM3-1.7B Q8_0 ^(1.72 GiB^)

@@ -150,7 +150,7 @@ def main():
     logi = hw["logical_threads"]
 
     print("========================================================================================")
-    print(f"  AG-LLM Master Benchmark Suite on {hw['cpu_arch']} ({phys}C/{logi}T)")
+    print(f"  LLMtuner Master Benchmark Suite on {hw['cpu_arch']} ({phys}C/{logi}T)")
     print(f"  Ready Models Found: {len(models_map)}")
     print("========================================================================================", flush=True)
 

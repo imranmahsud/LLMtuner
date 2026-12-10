@@ -148,7 +148,7 @@ def resolve_cdn_url(url):
     for _ in range(6):
         req = urllib.request.Request(
             cur,
-            headers={"User-Agent": "ag-llm/1.1", "Range": "bytes=0-0"},
+            headers={"User-Agent": "LLMtuner/1.1", "Range": "bytes=0-0"},
         )
         try:
             with opener.open(req, timeout=15) as resp:
@@ -255,7 +255,7 @@ def download_one_file(item, out_dir, status_path, idx_done, total_files):
                     state["path_query"],
                     headers={
                         "Host": state["host"],
-                        "User-Agent": "ag-llm/1.1",
+                        "User-Agent": "LLMtuner/1.1",
                         "Range": f"bytes={start}-{end}",
                         "Connection": "keep-alive",
                     },
@@ -343,7 +343,7 @@ def download_one_file(item, out_dir, status_path, idx_done, total_files):
 
 
 def print_catalog():
-    print("Available AG-LLM Models & Packs:")
+    print("Available LLMtuner Models & Packs:")
     print("----------------------------------------------------------------------")
     for k, v in CATALOG.items():
         print(f"  {k:<22} : {v['title']}")

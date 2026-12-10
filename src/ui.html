@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AG-LLM • Ryzen 5650U Zen3 Engine</title>
+<title>LLMtuner • Ryzen 5650U Zen3 Engine</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -784,15 +784,15 @@
       <div class="h-box">
         <h4>1. Claude Code / Anthropic SDK (`ANTHROPIC_BASE_URL`)</h4>
         <pre>$env:ANTHROPIC_BASE_URL = "http://127.0.0.1:8080"
-$env:ANTHROPIC_API_KEY  = "ag-llm-local"
+$env:ANTHROPIC_API_KEY  = "LLMtuner-local"
 claude --model qwen4-35b-a3b</pre>
       </div>
       <div class="h-box">
         <h4>2. Codex CLI / Aider / Cline / Cursor / OpenAI SDK (`OPENAI_BASE_URL`)</h4>
         <pre>$env:OPENAI_BASE_URL = "http://127.0.0.1:8080/v1"
-$env:OPENAI_API_KEY  = "ag-llm-local"
+$env:OPENAI_API_KEY  = "LLMtuner-local"
 # Python OpenAI SDK / LangChain / CrewAI / BambooAI / jev_harness:
-# client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="ag-llm-local")</pre>
+# client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="LLMtuner-local")</pre>
       </div>
       <div class="h-box">
         <h4>3. Ollama-Compatible Tools (`OLLAMA_HOST`)</h4>
@@ -801,9 +801,9 @@ curl http://127.0.0.1:8080/api/tags</pre>
       </div>
       <div class="h-box">
         <h4>4. Direct Native CLI &amp; Silicon Benchmark</h4>
-        <pre>.\ag-llm.exe run "Write a lock-free C11 ring buffer"
-.\ag-llm.exe bench
-.\ag-llm.exe status</pre>
+        <pre>.\LLMtuner.exe run "Write a lock-free C11 ring buffer"
+.\LLMtuner.exe bench
+.\LLMtuner.exe status</pre>
       </div>
     </div>
   </div>

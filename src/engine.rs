@@ -1156,7 +1156,7 @@ impl EngineManager {
                     if was_vulkan {
                         mgr_health
                             .push_log(format!(
-                                "[AG-LLM] Vulkan backend exited early ({exit_code}); auto-recovering on AVX2..."
+                                "[LLMtuner] Vulkan backend exited early ({exit_code}); auto-recovering on AVX2..."
                             ))
                             .await;
                         mgr_health.needs_avx2_fallback.store(true, Ordering::SeqCst);

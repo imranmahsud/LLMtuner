@@ -16,14 +16,14 @@ use tokio::sync::RwLock;
 use win_tuner::{query_memory_stats, tune_current_process};
 
 fn detect_root_dir() -> PathBuf {
-    if let Ok(p) = std::env::var("AG_LLM_ROOT") {
+    if let Ok(p) = std::env::var("LLMTUNER_ROOT") {
         let pb = PathBuf::from(p);
         if pb.exists() {
             return pb;
         }
     }
     if let Ok(exe) = std::env::current_exe() {
-        // Check exe dir, parent, or grandparent (e.g. target/release/ag-llm.exe -> project root)
+        // Check exe dir, parent, or grandparent (e.g. target/release/LLMtuner.exe -> project root)
         let mut cur = exe.parent().map(|p| p.to_path_buf());
         for _ in 0..4 {
             if let Some(ref d) = cur {
@@ -90,7 +90,7 @@ async fn main() {
 async fn run_server(host: &str, port: u16, backend_port: u16) {
     let root = detect_root_dir();
     println!("================================================================");
-    println!("  AG-LLM Native Zen 3 Engine & Universal Harness Gateway");
+    println!("  LLMtuner Native Zen 3 Engine & Universal Harness Gateway");
     println!("  Root     : {}", root.display());
     println!("  Web HUD  : http://{host}:{port}");
     println!("  OpenAI   : http://{host}:{port}/v1");
@@ -155,11 +155,11 @@ fn run_cli_models() {
 }
 
 fn run_cli_env() {
-    println!("# PowerShell — Plug AG-LLM into Claude Code, Codex, OpenAI, CrewAI, LangChain, Ollama:");
+    println!("# PowerShell — Plug LLMtuner into Claude Code, Codex, OpenAI, CrewAI, LangChain, Ollama:");
     println!("$env:OPENAI_BASE_URL = \"http://127.0.0.1:8080/v1\"");
-    println!("$env:OPENAI_API_KEY = \"ag-llm-local\"");
+    println!("$env:OPENAI_API_KEY = \"LLMtuner-local\"");
     println!("$env:ANTHROPIC_BASE_URL = \"http://127.0.0.1:8080\"");
-    println!("$env:ANTHROPIC_API_KEY = \"ag-llm-local\"");
+    println!("$env:ANTHROPIC_API_KEY = \"LLMtuner-local\"");
     println!("$env:OLLAMA_HOST = \"http://127.0.0.1:8080\"");
 }
 
@@ -175,7 +175,7 @@ async fn run_cli_autotune(target: &str) {
         let _ = stream.write_all(&payload).await;
         drop(stream);
 
-        println!("[AG-LLM] Triggered Auto-Tune ('{target}') on running daemon (127.0.0.1:8080)...");
+        println!("[LLMtuner] Triggered Auto-Tune ('{target}') on running daemon (127.0.0.1:8080)...");
         let mut last_msg = String::new();
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
@@ -234,16 +234,16 @@ async fn run_cli_autotune(target: &str) {
     // Standalone CLI execution when daemon is not running
     let root = detect_root_dir();
     println!(
-        "[AG-LLM] Running standalone hardware Auto-Tune ('{target}') in {}",
+        "[LLMtuner] Running standalone hardware Auto-Tune ('{target}') in {}",
         root.display()
     );
     let engine = EngineManager::new(root, 8089);
     match execute_autotune(engine.clone(), target.to_string()).await {
         Ok(()) => {
-            println!("[AG-LLM] Auto-Tune complete! Saved optimal profiles to profiles\\optimal_profiles.json.");
+            println!("[LLMtuner] Auto-Tune complete! Saved optimal profiles to profiles\\optimal_profiles.json.");
         }
         Err(e) => {
-            eprintln!("[AG-LLM] Auto-Tune error: {e}");
+            eprintln!("[LLMtuner] Auto-Tune error: {e}");
             std::process::exit(1);
         }
     }
@@ -251,7 +251,7 @@ async fn run_cli_autotune(target: &str) {
 
 async fn run_cli_status() {
     let Ok(mut stream) = TcpStream::connect(("127.0.0.1", 8080)).await else {
-        eprintln!("AG-LLM daemon is not running on 127.0.0.1:8080. Start it with: ag-llm.exe serve");
+        eprintln!("LLMtuner daemon is not running on 127.0.0.1:8080. Start it with: LLMtuner.exe serve");
         std::process::exit(1);
     };
     let req = "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:8080\r\nConnection: close\r\n\r\n";
@@ -286,7 +286,7 @@ async fn run_cli_prompt(prompt: &str) {
         prompt
     };
     let Ok(mut stream) = TcpStream::connect(("127.0.0.1", 8080)).await else {
-        eprintln!("AG-LLM daemon is not running on 127.0.0.1:8080. Start it with: ag-llm.exe serve");
+        eprintln!("LLMtuner daemon is not running on 127.0.0.1:8080. Start it with: LLMtuner.exe serve");
         std::process::exit(1);
     };
     let payload = serde_json::to_vec(&serde_json::json!({

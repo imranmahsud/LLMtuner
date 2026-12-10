@@ -1,15 +1,15 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set AG_LLM_ROOT=%~dp0
+set LLMTUNER_ROOT=%~dp0
 
 echo ======================================================================
-echo   AG-LLM Universal Hardware Auto-Tuner ^(Saves Fastest Setup Per Model^)
+echo   LLMtuner Universal Hardware Auto-Tuner ^(Saves Fastest Setup Per Model^)
 echo ======================================================================
 if "%~1"=="" (
-    "%~dp0ag-llm.exe" autotune all
+    "%~dp0LLMtuner.exe" autotune all
 ) else (
-    "%~dp0ag-llm.exe" autotune %*
+    "%~dp0LLMtuner.exe" autotune %*
 )
 echo.
 echo Optimal speed profiles saved to profiles\optimal_profiles.json.

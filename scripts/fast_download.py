@@ -39,7 +39,7 @@ def resolve_cdn_url(url):
     for _ in range(6):
         req = urllib.request.Request(
             cur,
-            headers={"User-Agent": "ag-llm/1.0", "Range": "bytes=0-0"},
+            headers={"User-Agent": "LLMtuner/1.0", "Range": "bytes=0-0"},
         )
         try:
             with opener.open(req, timeout=15) as resp:
@@ -150,7 +150,7 @@ def download_file(item, out_dir, status_path, overall_state):
                     state["path_query"],
                     headers={
                         "Host": state["host"],
-                        "User-Agent": "ag-llm/1.0",
+                        "User-Agent": "LLMtuner/1.0",
                         "Range": f"bytes={start}-{end}",
                         "Connection": "keep-alive",
                     },

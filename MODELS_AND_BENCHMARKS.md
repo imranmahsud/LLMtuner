@@ -1,4 +1,4 @@
-# AG-LLM — Model Benchmark Matrix & Direct Download Links
+# LLMtuner — Model Benchmark Matrix & Direct Download Links
 
 **Reference Benchmark Hardware**: `AMD Ryzen 5 PRO 5650U with Radeon Graphics` (`6C/12T`, `353.3 GFLOPS` FP32 FMA, `29.16 GB/s` DDR4-3200 Read, `AMD Radeon Vega 7 UMA Vulkan 1.3`).
 
@@ -136,7 +136,7 @@
 
 ## 3. Quick Setup on Another Windows PC
 
-1. Extract `AG-LLM-Portable-Win64.zip` to any folder (e.g. `C:\AG-LLM`).
+1. Extract `LLMtuner-Portable-Win64.zip` to any folder (e.g. `C:\LLMtuner`).
 2. Download models automatically at multi-stream speed:
    ```bat
    download-models.bat list
@@ -144,4 +144,4 @@
    download-models.bat qwen4-35b-a3b
    ```
    *(Or click any direct `.gguf` link above / inside `http://127.0.0.1:8080/hud` -> `Models` button and drop into `models\<model-id>\`).*
-3. Double-click `start-ag-llm.bat` to start the native server (`http://127.0.0.1:8080/hud`) and universal harness gateway (`OpenAI` + `Anthropic/Claude Code` + `Ollama`).
+3. Double-click `start-llmtuner.bat` to start the native server (`http://127.0.0.1:8080/hud`) and universal harness gateway (`OpenAI` + `Anthropic/Claude Code` + `Ollama`).
