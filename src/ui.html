@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AG-LLM • Ryzen 5650U Zen3 Engine</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #111620;
+    --panel-2: #151b27;
+    --border: #1f2838;
+    --border-hi: #2d3b52;
+    --text: #e6edf3;
+    --muted: #7d8a9f;
+    --emerald: #19e68c;
+    --emerald-bg: rgba(25, 230, 140, 0.13);
+    --cyan: #4cc9f0;
+    --cyan-bg: rgba(76, 201, 240, 0.13);
+    --amber: #f6bd60;
+    --amber-bg: rgba(246, 189, 96, 0.14);
+    --mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+    --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 12px 18px 16px;
+  }
+
+  /* Top Header */
+  .topbar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 4px 12px;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+  .chip-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #1b263b 0%, #0f172a 100%);
+    border: 1px solid var(--border-hi);
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--cyan);
+    box-shadow: 0 0 18px rgba(76, 201, 240, 0.12);
+    flex-shrink: 0;
+  }
+  .model-meta { min-width: 0; }
+  .model-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  select.model-picker {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    padding: 2px 6px 2px 0;
+    cursor: pointer;
+    outline: none;
+  }
+  select.model-picker:hover {
+    border-color: var(--border-hi);
+    background: var(--panel);
+  }
+  select.model-picker option {
+    background: var(--panel);
+    color: var(--text);
+  }
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    background: var(--emerald-bg);
+    color: var(--emerald);
+    border: 1px solid rgba(25, 230, 140, 0.32);
+    transition: all 0.15s ease;
+  }
+  .status-pill.reading {
+    background: var(--cyan-bg);
+    color: var(--cyan);
+    border-color: rgba(76, 201, 240, 0.35);
+  }
+  .status-pill.starting, .status-pill.downloading {
+    background: var(--amber-bg);
+    color: var(--amber);
+    border-color: rgba(246, 189, 96, 0.35);
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .status-pill.writing .status-dot,
+  .status-pill.reading .status-dot {
+    animation: pulse 0.9s infinite alternate;
+  }
+  @keyframes pulse {
+    from { opacity: 0.35; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1.2); }
+  }
+
+  .icon-btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    height: 32px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .icon-btn:hover {
+    background: var(--panel-2);
+    border-color: var(--border-hi);
+  }
+
+  /* Download Banner */
+  .dl-banner {
+    flex-shrink: 0;
+    display: none;
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: rgba(246, 189, 96, 0.08);
+    border: 1px solid rgba(246, 189, 96, 0.28);
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+  .dl-banner.active { display: block; }
+  .dl-top {
+    display: flex;
+    justify-content: space-between;
+    color: var(--amber);
+    margin-bottom: 5px;
+  }
+  .dl-bar-bg {
+    height: 5px;
+    background: #1b2230;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .dl-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--emerald));
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  /* Paolo Rosson Style Telemetry HUD */
+  .hud {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 12px 6px 12px;
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+  }
+  .metric-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    color: #5c708a;
+    text-transform: uppercase;
+  }
+  .metric-val {
+    font-family: var(--mono);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    margin-top: 2px;
+    color: #f0f6fc;
+  }
+  .metric-val.write-val { color: #e2fdf2; }
+  .metric-unit {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-left: 3px;
+  }
+  .metric-sub {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .hud-center {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .chip-tag {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--cyan);
+    background: rgba(76, 201, 240, 0.08);
+    border: 1px solid rgba(76, 201, 240, 0.22);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .silicon-sub {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .hud-right { text-align: right; }
+
+  /* Chat / Code Stream Viewport */
+  .viewport-wrap {
+    position: relative;
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin: 6px 0 8px;
+  }
+  .viewport {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding: 14px 12px 22px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scrollbar-gutter: stable;
+  }
+  .viewport::-webkit-scrollbar {
+    width: 10px;
+  }
+  .viewport::-webkit-scrollbar-track {
+    background: #0e131c;
+    border-radius: 6px;
+    border: 1px solid #1a2232;
+  }
+  .viewport::-webkit-scrollbar-thumb {
+    background: #2f3e58;
+    border-radius: 6px;
+    border: 2px solid #0e131c;
+  }
+  .viewport::-webkit-scrollbar-thumb:hover {
+    background: #4a628a;
+  }
+  .jump-bottom-btn {
+    display: none;
+    position: absolute;
+    bottom: 14px;
+    right: 24px;
+    z-index: 20;
+    background: #162235;
+    color: var(--emerald);
+    border: 1px solid rgba(25, 230, 140, 0.45);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  }
+  .jump-bottom-btn.visible { display: inline-flex; align-items: center; gap: 6px; }
+
+  .empty-hero {
+    margin: auto;
+    max-width: 580px;
+    text-align: center;
+    color: var(--muted);
+    padding: 24px;
+  }
+  .empty-hero h2 {
+    font-size: 17px;
+    color: var(--text);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .empty-hero p {
+    font-size: 13px;
+    line-height: 1.55;
+    margin-bottom: 14px;
+  }
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .q-chip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: #c5d1e0;
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .q-chip:hover {
+    border-color: var(--cyan);
+    color: #fff;
+    background: var(--panel-2);
+  }
+
+  .msg-user {
+    flex-shrink: 0;
+    align-self: flex-end;
+    background: #192334;
+    border: 1px solid #283750;
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 14px 14px 3px 14px;
+    max-width: 82%;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .msg-ai {
+    flex-shrink: 0;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .think-box {
+    background: rgba(255, 255, 255, 0.025);
+    border-left: 2px solid var(--cyan);
+    border-radius: 0 8px 8px 0;
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #8b9bb4;
+  }
+  .think-box summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--cyan);
+    user-select: none;
+  }
+  .think-body {
+    margin-top: 6px;
+    white-space: pre-wrap;
+    line-height: 1.5;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .ai-content {
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: var(--text);
+  }
+  .ai-content p { margin-bottom: 10px; }
+  .ai-content p:last-child { margin-bottom: 0; }
+  .code-card {
+    background: #0d121a;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    margin: 8px 0;
+    overflow: hidden;
+  }
+  .code-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    background: #131a26;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--border-hi);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--emerald); color: var(--emerald); }
+  pre.code-pre {
+    padding: 13px 15px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.52;
+    color: #e6edf3;
+  }
+  .kw { color: #ff7b72; }
+  .ty { color: #79c0ff; }
+  .fn { color: #d2a8ff; }
+  .st { color: #a5d6ff; }
+  .cm { color: #6e7681; font-style: italic; }
+  .nm { color: #56d364; }
+
+  .stream-cursor {
+    display: inline-block;
+    width: 8px;
+    height: 15px;
+    background: var(--emerald);
+    vertical-align: text-bottom;
+    margin-left: 3px;
+    box-shadow: 0 0 8px var(--emerald);
+    animation: blink 0.8s steps(2, start) infinite;
+  }
+  @keyframes blink { to { visibility: hidden; } }
+
+  /* Bottom Composer (Paolo Rosson Layout) */
+  .composer-wrap {
+    flex-shrink: 0;
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--border-hi);
+    border-radius: 18px;
+    padding: 11px 13px 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .composer-wrap:focus-within {
+    border-color: #3d5273;
+  }
+  textarea#prompt-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14.5px;
+    line-height: 1.45;
+    resize: none;
+    min-height: 42px;
+    max-height: 150px;
+  }
+  textarea#prompt-input::placeholder { color: #617086; }
+  .composer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .pills-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .ctrl-pill {
+    background: #171f2e;
+    border: 1px solid #263349;
+    color: #9fb0c7;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.14s ease;
+  }
+  .ctrl-pill:hover { border-color: #3b4f70; color: #fff; }
+  .ctrl-pill.active-emerald {
+    background: var(--emerald-bg);
+    border-color: rgba(25, 230, 140, 0.4);
+    color: var(--emerald);
+  }
+  .ctrl-pill.active-cyan {
+    background: var(--cyan-bg);
+    border-color: rgba(76, 201, 240, 0.4);
+    color: var(--cyan);
+  }
+
+  .send-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: #d9e2ec;
+    color: #0b0e14;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .send-circle:hover { background: #fff; transform: scale(1.04); }
+  .send-circle.stopping { background: #ff6b6b; color: #fff; }
+
+  /* Prompts Popup */
+  .prompts-menu {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 12px;
+    width: min(460px, 92vw);
+    background: #131924;
+    border: 1px solid var(--border-hi);
+    border-radius: 13px;
+    padding: 8px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    z-index: 30;
+  }
+  .prompts-menu.open { display: block; }
+  .pm-item {
+    padding: 9px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .pm-item:hover { background: #1c2536; }
+  .pm-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .pm-desc { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+  /* Harness Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 12, 0.76);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    place-items: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal {
+    background: #111621;
+    border: 1px solid var(--border-hi);
+    border-radius: 16px;
+    width: min(760px, 96vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .modal-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .modal-hdr h3 { font-size: 16px; }
+  .h-grid {
+    display: grid;
+    gap: 12px;
+  }
+  .h-box {
+    background: #0c1018;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .h-box h4 {
+    font-size: 12.5px;
+    color: var(--cyan);
+    font-family: var(--mono);
+    margin-bottom: 6px;
+  }
+  .h-box pre {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #d2dce8;
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-left">
+      <div class="chip-logo">Z3</div>
+      <div class="model-meta">
+        <div class="model-row">
+          <select id="model-select" class="model-picker" title="Switch Active Model"></select>
+        </div>
+        <div id="model-subtitle" class="subtitle">AMD Ryzen 5 PRO 5650U • Zen 3 AVX2 + 16 MB L3</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div id="status-pill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="status-text">READY</span>
+      </div>
+      <button class="icon-btn" id="tune-btn" title="Auto-Tune Any Model &amp; View Saved Benchmarks">🎯 Tune / Bench</button>
+      <button class="icon-btn" id="models-btn" title="Model Catalog &amp; Direct Download Links">📥 Models</button>
+      <button class="icon-btn" id="harness-btn" title="Plug Into Any Harness">⚡ Harness API</button>
+      <button class="icon-btn" id="new-chat-btn" title="New Session">+</button>
+    </div>
+  </header>
+
+  <div id="tune-banner" class="dl-banner" style="background:rgba(76,201,240,0.09);border-color:rgba(76,201,240,0.34);">
+    <div class="dl-top" style="color:var(--cyan);">
+      <span id="tune-banner-title">Auto-Tuning Model...</span>
+      <span id="tune-banner-step">0/0</span>
+    </div>
+    <div class="dl-bar-bg"><div id="tune-banner-bar" class="dl-bar-fill" style="background:linear-gradient(90deg,var(--cyan),var(--emerald));"></div></div>
+  </div>
+
+  <div id="dl-banner" class="dl-banner">
+    <div class="dl-top">
+      <span id="dl-title">Downloading Qwen4-35B-A3B...</span>
+      <span id="dl-stats">0.0% • 0.0 MB/s</span>
+    </div>
+    <div class="dl-bar-bg"><div id="dl-bar" class="dl-bar-fill"></div></div>
+  </div>
+
+  <section class="hud">
+    <div class="hud-left">
+      <div class="metric-label">READ SPEED</div>
+      <div class="metric-val"><span id="read-tps">0.0</span><span class="metric-unit">tok/s</span></div>
+      <div id="read-sub" class="metric-sub">0 tok • 0.00 s</div>
+    </div>
+    <div class="hud-center">
+      <div id="chip-badge" class="chip-tag">Zen3-AVX2 6C/12T • MTP 3</div>
+      <div id="opt-profile-badge" class="silicon-sub" style="color:var(--emerald);cursor:pointer;" title="Click to Auto-Tune or inspect saved benchmark matrix">★ Optimal Profile Active</div>
+      <div id="silicon-sub" class="silicon-sub">DDR4-3200 Dual-Ch • 32 GB Total</div>
+    </div>
+    <div class="hud-right">
+      <div class="metric-label">WRITE SPEED</div>
+      <div class="metric-val write-val"><span id="write-tps">0.0</span><span class="metric-unit">tok/s</span></div>
+      <div id="write-sub" class="metric-sub">accept 1.00x • Ready</div>
+    </div>
+  </section>
+
+  <div class="viewport-wrap">
+    <main id="viewport" class="viewport">
+      <div id="empty-hero" class="empty-hero">
+        <h2>Zen 3 Bare-Metal Local LLM Engine &amp; Universal Harness Gateway</h2>
+        <p>Compiled specifically for <b>x86-64-v3 (AVX2/FMA3) + Vulkan 1.3</b>. Serving OpenAI, Anthropic Messages (Claude Code), and Ollama endpoints simultaneously on <code>127.0.0.1:8080</code>.</p>
+        <div class="quick-chips">
+          <button class="q-chip" data-prompt="c11_ring">C11 Lock-Free Ring Buffer (Screenshot Demo)</button>
+          <button class="q-chip" data-prompt="rust_simd">Zen 3 AVX2 Dot-Product in Rust</button>
+          <button class="q-chip" data-prompt="canal_hyd">Manning Canal Hydraulics Solver</button>
+        </div>
+      </div>
+    </main>
+    <button id="jump-bottom-btn" class="jump-bottom-btn" title="Follow live text generation">↓ Follow Live Output</button>
+  </div>
+
+  <footer class="composer-wrap">
+    <div id="prompts-menu" class="prompts-menu">
+      <div class="pm-item" data-prompt="c11_ring">
+        <div class="pm-title">C11 Lock-Free SPSC Ring Buffer</div>
+        <div class="pm-desc">Exact atomic acquire/release C code benchmark from screenshot</div>
+      </div>
+      <div class="pm-item" data-prompt="rust_simd">
+        <div class="pm-title">Rust AVX2 + FMA3 Matrix-Vector Kernel</div>
+        <div class="pm-desc">Zero-allocation quantized dot-product microkernel for Zen 3</div>
+      </div>
+      <div class="pm-item" data-prompt="canal_hyd">
+        <div class="pm-title">Manning Uniform Flow &amp; Critical Depth Solver</div>
+        <div class="pm-desc">Newton-Raphson trapezoidal lined canal solver in Python</div>
+      </div>
+      <div class="pm-item" data-prompt="json_agent">
+        <div class="pm-title">Agentic Harness Structured JSON Plan</div>
+        <div class="pm-desc">Test fast structured JSON generation for external agent harnesses</div>
+      </div>
+    </div>
+
+    <textarea id="prompt-input" rows="2" placeholder="Message local LLM on Ryzen 5650U Zen 3..."></textarea>
+    <div class="composer-bar">
+      <div class="pills-left">
+        <button id="think-pill" class="ctrl-pill" title="Toggle Reasoning / Thinking Mode">💡 Think: OFF</button>
+        <button id="mtp-pill" class="ctrl-pill active-emerald" title="Cycle Multi-Token Prediction / Speculative Draft">MTP 3</button>
+        <button id="backend-pill" class="ctrl-pill active-cyan" title="Toggle Compute Backend (Zen 3 AVX2 vs Vega 7 Vulkan)">AVX2 6C/12T</button>
+        <button id="prompts-pill" class="ctrl-pill">Prompts</button>
+      </div>
+      <button id="send-btn" class="send-circle" title="Send (Enter)">▲</button>
+    </div>
+  </footer>
+</div>
+
+<div id="tune-modal" class="modal-backdrop">
+  <div class="modal" style="width:min(880px,96vw);">
+    <div class="modal-hdr">
+      <h3>Universal Model Auto-Tuner &amp; Saved Speed Benchmarks</h3>
+      <button class="icon-btn" id="close-tune-modal">Close</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
+      Benchmarks any model (including newly added <code>.gguf</code> files in <code>models\</code>) across AVX2 physical cores, speculative MTP/NGram, SMT threads, and Vulkan GPU, then permanently saves the fastest setup so selecting that model from the dropdown automatically uses peak speed.
+    </p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <button class="icon-btn" id="btn-tune-current" style="border-color:var(--emerald);color:var(--emerald);">🎯 Auto-Tune Current Model</button>
+      <button class="icon-btn" id="btn-tune-all" style="border-color:var(--cyan);color:var(--cyan);">🚀 Auto-Tune All Installed Models</button>
+      <button class="icon-btn" id="btn-reset-optimal" title="Re-apply saved fastest profile for current model">★ Apply Saved Best Setup</button>
+    </div>
+    <div id="tune-live-box" style="display:none;margin-bottom:14px;" class="h-box">
+      <h4 id="tune-live-hdr">Auto-Tune Running...</h4>
+      <pre id="tune-live-log"></pre>
+    </div>
+    <div id="saved-benchmarks-container" class="h-grid"></div>
+  </div>
+</div>
+
+<div id="models-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Model Catalog &amp; Direct HuggingFace Download Links</h3>
+      <button class="icon-btn" id="close-models-modal">Close</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;font-family:var(--mono);">
+      Run <code>download-models.bat small-pack</code> (or <code>download-models.bat &lt;id&gt;</code>) for 24-stream parallel download into <code>models\</code>, or click any direct `.gguf` link below:
+    </p>
+    <div id="models-catalog-list" class="h-grid"></div>
+  </div>
+</div>
+
+<div id="harness-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Universal Harness Access — Plug Into Any Agent or CLI (`http://127.0.0.1:8080`)</h3>
+      <button class="icon-btn" id="close-modal">Close</button>
+    </div>
+    <div class="h-grid">
+      <div class="h-box">
+        <h4>1. Claude Code / Anthropic SDK (`ANTHROPIC_BASE_URL`)</h4>
+        <pre>$env:ANTHROPIC_BASE_URL = "http://127.0.0.1:8080"
+$env:ANTHROPIC_API_KEY  = "ag-llm-local"
+claude --model qwen4-35b-a3b</pre>
+      </div>
+      <div class="h-box">
+        <h4>2. Codex CLI / Aider / Cline / Cursor / OpenAI SDK (`OPENAI_BASE_URL`)</h4>
+        <pre>$env:OPENAI_BASE_URL = "http://127.0.0.1:8080/v1"
+$env:OPENAI_API_KEY  = "ag-llm-local"
+# Python OpenAI SDK / LangChain / CrewAI / BambooAI / jev_harness:
+# client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="ag-llm-local")</pre>
+      </div>
+      <div class="h-box">
+        <h4>3. Ollama-Compatible Tools (`OLLAMA_HOST`)</h4>
+        <pre>$env:OLLAMA_HOST = "http://127.0.0.1:8080"
+curl http://127.0.0.1:8080/api/tags</pre>
+      </div>
+      <div class="h-box">
+        <h4>4. Direct Native CLI &amp; Silicon Benchmark</h4>
+        <pre>.\ag-llm.exe run "Write a lock-free C11 ring buffer"
+.\ag-llm.exe bench
+.\ag-llm.exe status</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+}
+if ("caches" in window) {
+  caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+}
+const PROMPTS = {
+  c11_ring: "Write a high-performance, zero-allocation C11 lock-free single-producer single-consumer (SPSC) ring buffer using stdatomic.h (`memory_order_acquire` and `memory_order_release`) with power-of-two capacity masking and cache-line padding to eliminate false sharing. Output clean C11 code and brief complexity notes.",
+  rust_simd: "Write a `#[target_feature(enable = \"avx2,fma\")]` unsafe Rust function for AMD Zen 3 that computes a fast dot product over two `&[f32]` slices of length multiple of 32 using 4 unrolled `__m256` FMA accumulators, plus a safe wrapper.",
+  canal_hyd: "Write a clean, self-contained Python module solving Manning's uniform flow normal depth `y_n` and critical depth `y_c` via Newton-Raphson for a trapezoidal irrigation canal (`Q=18.5 m3/s`, `b=4.0 m`, `z=1.5`, `S=0.0004`, `n=0.016`), printing Froude number and flow regime.",
+  json_agent: "Return ONLY a valid JSON object representing a 4-step deterministic build-and-verify execution plan for auditing an SQLite spatial index, with fields `goal`, `steps` (`id`, `tool`, `command`, `timeout_sec`), and `rollback`."
+};
+
+let messages = [];
+let thinkEnabled = false;
+let currentConfig = { model_id: "", backend: "avx2", mtp_mode: "mtp3" };
+let availableModels = [];
+let latestStatusData = null;
+let abortCtrl = null;
+
+const elModel = document.getElementById("model-select");
+const elSub = document.getElementById("model-subtitle");
+const elStatusPill = document.getElementById("status-pill");
+const elStatusTxt = document.getElementById("status-text");
+const elReadTps = document.getElementById("read-tps");
+const elReadSub = document.getElementById("read-sub");
+const elWriteTps = document.getElementById("write-tps");
+const elWriteSub = document.getElementById("write-sub");
+const elChip = document.getElementById("chip-badge");
+const elSilicon = document.getElementById("silicon-sub");
+const elViewport = document.getElementById("viewport");
+const elJumpBottom = document.getElementById("jump-bottom-btn");
+let autoFollowOutput = true;
+
+function isNearBottom() {
+  return (elViewport.scrollHeight - elViewport.scrollTop - elViewport.clientHeight) <= 72;
+}
+
+function scrollToBottom(force = false) {
+  if (force) autoFollowOutput = true;
+  if (autoFollowOutput) {
+    elViewport.scrollTop = elViewport.scrollHeight;
+    elJumpBottom.classList.remove("visible");
+  }
+}
+
+elViewport.addEventListener("scroll", () => {
+  if (isNearBottom()) {
+    autoFollowOutput = true;
+    elJumpBottom.classList.remove("visible");
+  } else {
+    autoFollowOutput = false;
+    elJumpBottom.classList.add("visible");
+  }
+}, { passive: true });
+
+elJumpBottom.addEventListener("click", () => scrollToBottom(true));
+const elInput = document.getElementById("prompt-input");
+const elSend = document.getElementById("send-btn");
+const elThink = document.getElementById("think-pill");
+const elMtp = document.getElementById("mtp-pill");
+const elBackend = document.getElementById("backend-pill");
+const elDlBanner = document.getElementById("dl-banner");
+const elDlTitle = document.getElementById("dl-title");
+const elDlStats = document.getElementById("dl-stats");
+const elDlBar = document.getElementById("dl-bar");
+
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function highlightCode(raw) {
+  let h = escapeHtml(raw);
+  h = h.replace(/(\/\/[^\n]*|#[^\n]*)/g, '<span class="cm">$1</span>');
+  h = h.replace(/\b(const|unsigned|int|void|bool|size_t|uint32_t|uint64_t|int32_t|float|double|struct|typedef|inline|static|return|if|else|for|while|fn|pub|let|mut|unsafe|use|impl|match|def|import|from|class|True|False|None)\b/g, '<span class="kw">$1</span>');
+  h = h.replace(/\b(atomic_uint|atomic_size_t|memory_order_acquire|memory_order_release|memory_order_relaxed|__m256|__m256i|f32|f64|u8|u32|u64|usize)\b/g, '<span class="ty">$1</span>');
+  h = h.replace(/\b(\d+(?:\.\d+)?(?:u|f|ULL|_f32|_usize)?)\b/g, '<span class="nm">$1</span>');
+  return h;
+}
+
+function renderMarkdown(md, streaming) {
+  const parts = md.split(/```(\w*)\n?/);
+  let html = "";
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 0) {
+      const seg = parts[i];
+      if (seg.trim()) {
+        const paras = escapeHtml(seg)
+          .replace(/`([^`]+)`/g, '<code style="background:#172030;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12.5px;">$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+          .split(/\n{2,}/);
+        html += paras.map(p => `<p>${p.replace(/\n/g, "<br/>")}</p>`).join("");
+      }
+    } else {
+      const lang = parts[i] || "code";
+      const code = parts[i + 1] || "";
+      i++;
+      const enc = encodeURIComponent(code);
+      html += `<div class="code-card">
+        <div class="code-hdr"><span>${escapeHtml(lang)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText(decodeURIComponent('${enc}'));this.textContent='Copied'">Copy</button></div>
+        <pre class="code-pre">${highlightCode(code)}</pre>
+      </div>`;
+    }
+  }
+  if (streaming) html += '<span class="stream-cursor"></span>';
+  return html;
+}
+
+function formatMtpLabel(mode) {
+  const map = { mtp3: "MTP 3", mtp2: "MTP 2", mtp1: "MTP 1", dflash2: "DFLASH2", ngram: "NGRAM 4", off: "MTP OFF" };
+  return map[mode] || mode.toUpperCase();
+}
+
+async function pollStatus() {
+  try {
+    const r = await fetch("/api/status");
+    const d = await r.json();
+    latestStatusData = d;
+    currentConfig = d.config;
+    availableModels = d.models || [];
+
+    // Populate model picker with star indicator for benchmarked models on this PC
+    const curHwProfiles = (d.profiles && d.profiles.machines && d.profiles.machines[d.hardware_id])
+      ? (d.profiles.machines[d.hardware_id].models || {})
+      : {};
+    const sig = availableModels.map(m => `${m.id}:${m.ready}:${!!curHwProfiles[m.id]}`).join("|");
+    if (elModel.dataset.sig !== sig) {
+      elModel.dataset.sig = sig;
+      elModel.innerHTML = "";
+      for (const m of availableModels) {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.disabled = !m.ready;
+        const saved = curHwProfiles[m.id];
+        if (!m.ready) {
+          opt.textContent = `${m.name} [Not Downloaded]`;
+        } else if (saved) {
+          opt.textContent = `★ ${m.name} (${saved.best_write_tps.toFixed(1)} W / ${saved.best_read_tps.toFixed(0)} R tok/s)`;
+        } else {
+          opt.textContent = `${m.name} (${m.active_params})`;
+        }
+        elModel.appendChild(opt);
+      }
+    }
+    if (document.activeElement !== elModel) {
+      elModel.value = d.telemetry.active_model_id;
+    }
+
+    elSub.textContent = d.telemetry.active_subtitle;
+    elChip.textContent = d.telemetry.active_chip_badge;
+    const elOptBadge = document.getElementById("opt-profile-badge");
+    if (elOptBadge) {
+      elOptBadge.textContent = d.telemetry.optimal_profile_summary || "";
+      elOptBadge.style.color = d.telemetry.optimal_profile_active ? "var(--emerald)" : "var(--amber)";
+    }
+
+    // Update Auto-Tune Banner & Live Modal if open
+    const at = d.autotune;
+    const elTuneBanner = document.getElementById("tune-banner");
+    if (at && at.running) {
+      elTuneBanner.classList.add("active");
+      document.getElementById("tune-banner-title").textContent = at.last_message || "Auto-Tuning...";
+      document.getElementById("tune-banner-step").textContent = `${at.completed_steps}/${at.total_steps}`;
+      const pct = at.total_steps > 0 ? Math.round((at.completed_steps / at.total_steps) * 100) : 5;
+      document.getElementById("tune-banner-bar").style.width = `${pct}%`;
+    } else if (elTuneBanner) {
+      elTuneBanner.classList.remove("active");
+    }
+    if (document.getElementById("tune-modal").classList.contains("open")) {
+      renderTuneModal(d);
+    }
+    const hwName = (d.hardware && d.hardware.cpu_arch) ? d.hardware.cpu_arch.split(" ").slice(0, 4).join(" ") : "Local Silicon";
+    elInput.placeholder = `Message ${d.telemetry.active_model_name} on ${hwName}...`;
+
+    if (d.hardware && d.memory) {
+      elSilicon.textContent = `${d.hardware.ddr4_read_gbps} GB/s RAM • ${d.hardware.fp32_fma_gflops} GFLOPS • ${d.memory.os_free_gib} GiB Free`;
+    }
+
+    const st = d.telemetry.state || "READY";
+    elStatusTxt.textContent = st;
+    elStatusPill.className = "status-pill " + st.toLowerCase();
+
+    elReadTps.textContent = (d.telemetry.read_tok_per_sec || 0).toFixed(1);
+    elReadSub.textContent = `${d.telemetry.read_tokens || 0} tok • ${(d.telemetry.read_seconds || 0).toFixed(2)} s`;
+
+    elWriteTps.textContent = (d.telemetry.write_tok_per_sec || 0).toFixed(1);
+    if (d.telemetry.draft_total > 0) {
+      elWriteSub.textContent = `accept ${d.telemetry.mean_accept_len.toFixed(2)}x • ${d.telemetry.mtp_accept_pct.toFixed(0)}% MTP`;
+    } else {
+      elWriteSub.textContent = `${d.telemetry.write_tokens || 0} tok • ${(d.telemetry.write_seconds || 0).toFixed(2)} s`;
+    }
+
+    elMtp.textContent = formatMtpLabel(currentConfig.mtp_mode);
+    elMtp.className = "ctrl-pill" + (currentConfig.mtp_mode !== "off" ? " active-emerald" : "");
+    const gpuShort = (d.telemetry.gpu_name || "Vulkan").replace("AMD Radeon(TM) Graphics", "Radeon Vulkan").slice(0, 18);
+    elBackend.textContent = currentConfig.backend === "vulkan"
+      ? gpuShort
+      : `AVX2 ${currentConfig.threads_decode}C/${currentConfig.threads_batch}T`;
+
+    if (d.download && d.download.state === "downloading") {
+      elDlBanner.classList.add("active");
+      const gibDone = ((d.download.file_bytes || 0) / 1073741824).toFixed(2);
+      const gibTot = ((d.download.file_total || 1) / 1073741824).toFixed(2);
+      elDlTitle.textContent = `Downloading ${d.download.current_file} (${d.download.overall_completed_files + 1}/${d.download.overall_total_files})`;
+      elDlStats.textContent = `${gibDone}/${gibTot} GiB (${d.download.file_percent}%) • ${d.download.speed_mbps} MB/s • ETA ${d.download.eta_seconds}s`;
+      elDlBar.style.width = `${d.download.file_percent}%`;
+    } else {
+      elDlBanner.classList.remove("active");
+    }
+  } catch (_) {}
+}
+
+setInterval(pollStatus, 800);
+pollStatus();
+
+elModel.addEventListener("change", async () => {
+  await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model_id: elModel.value, auto_profile: true })
+  });
+  pollStatus();
+});
+
+elThink.addEventListener("click", () => {
+  thinkEnabled = !thinkEnabled;
+  elThink.textContent = thinkEnabled ? "💡 Think: ON" : "💡 Think: OFF";
+  elThink.className = "ctrl-pill" + (thinkEnabled ? " active-cyan" : "");
+});
+
+elMtp.addEventListener("click", async () => {
+  const curModel = availableModels.find(m => m.id === currentConfig.model_id);
+  const modes = (curModel && curModel.supports_native_mtp)
+    ? ["mtp3", "dflash2", "mtp2", "mtp1", "off"]
+    : ["ngram", "off"];
+  const idx = modes.indexOf(currentConfig.mtp_mode);
+  const next = modes[(idx + 1) % modes.length];
+  await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mtp_mode: next })
+  });
+  pollStatus();
+});
+
+elBackend.addEventListener("click", async () => {
+  const next = currentConfig.backend === "avx2" ? "vulkan" : "avx2";
+  await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ backend: next })
+  });
+  pollStatus();
+});
+
+document.getElementById("prompts-pill").addEventListener("click", (e) => {
+  e.stopPropagation();
+  document.getElementById("prompts-menu").classList.toggle("open");
+});
+document.addEventListener("click", () => document.getElementById("prompts-menu").classList.remove("open"));
+
+document.querySelectorAll("[data-prompt]").forEach(el => {
+  el.addEventListener("click", () => {
+    const key = el.getAttribute("data-prompt");
+    if (PROMPTS[key]) {
+      elInput.value = PROMPTS[key];
+      sendMessage();
+    }
+  });
+});
+
+document.getElementById("new-chat-btn").addEventListener("click", () => {
+  if (abortCtrl) abortCtrl.abort();
+  messages = [];
+  elViewport.innerHTML = "";
+});
+
+document.getElementById("harness-btn").addEventListener("click", () => {
+  document.getElementById("harness-modal").classList.add("open");
+});
+document.getElementById("close-modal").addEventListener("click", () => {
+  document.getElementById("harness-modal").classList.remove("open");
+});
+
+document.getElementById("models-btn").addEventListener("click", () => {
+  const listEl = document.getElementById("models-catalog-list");
+  listEl.innerHTML = availableModels.map(m => {
+    const badge = m.ready
+      ? '<span style="color:var(--emerald);font-weight:700;">[INSTALLED]</span>'
+      : '<span style="color:var(--amber);font-weight:700;">[NOT DOWNLOADED]</span>';
+    const links = (m.download_urls || []).map(u => {
+      const fn = u.split("/").pop();
+      return `<div>• <a href="${u}" target="_blank" style="color:var(--cyan);text-decoration:none;">${escapeHtml(fn)}</a></div>`;
+    }).join("");
+    const cmdLine = m.download_cmd ? `<pre style="margin-top:6px;">${escapeHtml(m.download_cmd)}</pre>` : "";
+    return `<div class="h-box">
+      <h4>${badge} ${escapeHtml(m.name)} — ${m.size_gib} GiB (${escapeHtml(m.active_params)})</h4>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${escapeHtml(m.arch_badge)}</div>
+      <div style="font-family:var(--mono);font-size:11.5px;line-height:1.55;">${links}</div>
+      ${cmdLine}
+    </div>`;
+  }).join("");
+  document.getElementById("models-modal").classList.add("open");
+});
+document.getElementById("close-models-modal").addEventListener("click", () => {
+  document.getElementById("models-modal").classList.remove("open");
+});
+
+function renderTuneModal(d) {
+  if (!d) return;
+  const at = d.autotune || {};
+  const liveBox = document.getElementById("tune-live-box");
+  if (at.running || (at.recent_runs && at.recent_runs.length > 0)) {
+    liveBox.style.display = "block";
+    document.getElementById("tune-live-hdr").textContent = at.running
+      ? `Running [${at.completed_steps}/${at.total_steps}]: ${at.last_message}`
+      : `Last Auto-Tune Session: ${at.last_message}`;
+    const lines = (at.recent_runs || []).map(r =>
+      `${r.setting.padEnd(32)} | READ: ${r.read_tps.toFixed(1).padStart(6)} tok/s | WRITE: ${r.write_tps.toFixed(1).padStart(5)} tok/s | Spec: ${r.mean_accept_len.toFixed(2)}x`
+    );
+    document.getElementById("tune-live-log").textContent = lines.join("\n") || "Warming up engine...";
+  } else {
+    liveBox.style.display = "none";
+  }
+
+  const container = document.getElementById("saved-benchmarks-container");
+  const machines = (d.profiles && d.profiles.machines) ? Object.values(d.profiles.machines) : [];
+  if (machines.length === 0) {
+    container.innerHTML = `<div class="h-box"><h4>No Saved Profiles Yet</h4><pre>Click "Auto-Tune Current Model" or "Auto-Tune All Installed Models" above.</pre></div>`;
+    return;
+  }
+
+  // Show current hardware first, then reference machines (e.g. Ryzen 5650U reference table when opened on HP AIO!)
+  machines.sort((a, b) => (a.hardware_id === d.hardware_id ? -1 : b.hardware_id === d.hardware_id ? 1 : 0));
+  container.innerHTML = machines.map(mach => {
+    const isThisPc = mach.hardware_id === d.hardware_id;
+    const tag = isThisPc
+      ? '<span style="color:var(--emerald);">[THIS PC — ACTIVE AUTO-PROFILES]</span>'
+      : '<span style="color:var(--amber);">[REFERENCE BENCHMARK MACHINE]</span>';
+    const modelsArr = Object.values(mach.models || {});
+    modelsArr.sort((a, b) => b.best_write_tps - a.best_write_tps);
+    const rowsHtml = modelsArr.map(mp => {
+      const subRuns = (mp.runs || []).map(r =>
+        `    ${r.setting.padEnd(30)} -> Read: ${r.read_tps.toFixed(1).padStart(6)} tok/s | Write: ${r.write_tps.toFixed(1).padStart(5)} tok/s`
+      ).join("\n");
+      return `★ ${mp.model_name.padEnd(18)} | Winner: ${mp.best_setting.padEnd(28)} | Peak Read: ${mp.best_read_tps.toFixed(1).padStart(6)} | Peak Write: ${mp.best_write_tps.toFixed(1).padStart(5)} tok/s\n${subRuns}`;
+    }).join("\n\n");
+    return `<div class="h-box">
+      <h4>${tag} ${escapeHtml(mach.hardware_id)}</h4>
+      <pre>${escapeHtml(rowsHtml)}</pre>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("tune-btn").addEventListener("click", () => {
+  renderTuneModal(latestStatusData);
+  document.getElementById("tune-modal").classList.add("open");
+});
+document.getElementById("opt-profile-badge").addEventListener("click", () => {
+  renderTuneModal(latestStatusData);
+  document.getElementById("tune-modal").classList.add("open");
+});
+document.getElementById("close-tune-modal").addEventListener("click", () => {
+  document.getElementById("tune-modal").classList.remove("open");
+});
+document.getElementById("btn-tune-current").addEventListener("click", async () => {
+  await fetch("/api/autotune", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ target: currentConfig.model_id })
+  });
+  pollStatus();
+});
+document.getElementById("btn-tune-all").addEventListener("click", async () => {
+  await fetch("/api/autotune", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ target: "all" })
+  });
+  pollStatus();
+});
+document.getElementById("btn-reset-optimal").addEventListener("click", async () => {
+  await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model_id: currentConfig.model_id, auto_profile: true })
+  });
+  pollStatus();
+});
+
+elInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+elSend.addEventListener("click", () => {
+  if (abortCtrl) {
+    abortCtrl.abort();
+  } else {
+    sendMessage();
+  }
+});
+
+async function sendMessage() {
+  const text = elInput.value.trim();
+  if (!text || abortCtrl) return;
+  const hero = document.getElementById("empty-hero");
+  if (hero) hero.remove();
+
+  elInput.value = "";
+  messages.push({ role: "user", content: text });
+
+  const uDiv = document.createElement("div");
+  uDiv.className = "msg-user";
+  uDiv.textContent = text;
+  elViewport.appendChild(uDiv);
+
+  const aiWrap = document.createElement("div");
+  aiWrap.className = "msg-ai";
+  const thinkDetails = document.createElement("details");
+  thinkDetails.className = "think-box";
+  thinkDetails.style.display = "none";
+  thinkDetails.open = true;
+  thinkDetails.innerHTML = `<summary>Reasoning Trace</summary><div class="think-body"></div>`;
+  const thinkBody = thinkDetails.querySelector(".think-body");
+
+  const contentDiv = document.createElement("div");
+  contentDiv.className = "ai-content";
+  contentDiv.innerHTML = '<span class="stream-cursor"></span>';
+  aiWrap.appendChild(thinkDetails);
+  aiWrap.appendChild(contentDiv);
+  elViewport.appendChild(aiWrap);
+  scrollToBottom(true);
+
+  abortCtrl = new AbortController();
+  elSend.textContent = "■";
+  elSend.classList.add("stopping");
+
+  let fullContent = "";
+  let fullReasoning = "";
+  const tStart = performance.now();
+  let tFirstToken = null;
+  let tokCount = 0;
+
+  try {
+    const resp = await fetch("/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: abortCtrl.signal,
+      body: JSON.stringify({
+        messages,
+        stream: true,
+        chat_template_kwargs: { enable_thinking: thinkEnabled }
+      })
+    });
+
+    if (!resp.ok) {
+      const errTxt = await resp.text();
+      contentDiv.innerHTML = `<p style="color:#ff7b72;">Engine response (${resp.status}): ${escapeHtml(errTxt)}</p>`;
+      return;
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop() || "";
+
+      for (const line of lines) {
+        const tr = line.trim();
+        if (!tr.startsWith("data:")) continue;
+        const dataStr = tr.slice(5).trim();
+        if (dataStr === "[DONE]") break;
+        try {
+          const obj = JSON.parse(dataStr);
+          if (obj.timings) {
+            if (obj.timings.prompt_per_second) elReadTps.textContent = obj.timings.prompt_per_second.toFixed(1);
+            if (obj.timings.predicted_per_second) elWriteTps.textContent = obj.timings.predicted_per_second.toFixed(1);
+          }
+          const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
+          if (!delta) continue;
+          const rChunk = delta.reasoning_content || delta.reasoning || "";
+          const cChunk = delta.content || "";
+          if (rChunk || cChunk) {
+            tokCount++;
+            if (!tFirstToken) tFirstToken = performance.now();
+            else {
+              const dt = (performance.now() - tFirstToken) / 1000;
+              if (dt > 0.1 && !obj.timings) elWriteTps.textContent = (tokCount / dt).toFixed(1);
+            }
+          }
+          if (rChunk) {
+            fullReasoning += rChunk;
+            thinkDetails.style.display = "block";
+            thinkBody.textContent = fullReasoning;
+            thinkBody.scrollTop = thinkBody.scrollHeight;
+          }
+          if (cChunk) {
+            fullContent += cChunk;
+            if (thinkDetails.open && fullContent.length > 20) thinkDetails.open = false;
+            contentDiv.innerHTML = renderMarkdown(fullContent, true);
+          }
+          scrollToBottom(false);
+        } catch (_) {}
+      }
+    }
+
+    contentDiv.innerHTML = renderMarkdown(fullContent || "(empty response)", false);
+    scrollToBottom(false);
+    messages.push({ role: "assistant", content: fullContent });
+    pollStatus();
+  } catch (e) {
+    if (e.name !== "AbortError") {
+      contentDiv.innerHTML = `<p style="color:#ff7b72;">Error: ${escapeHtml(String(e))}</p>`;
+    } else {
+      contentDiv.innerHTML = renderMarkdown(fullContent + "\n\n*[Stopped]*", false);
+    }
+  } finally {
+    abortCtrl = null;
+    elSend.textContent = "▲";
+    elSend.classList.remove("stopping");
+  }
+}
+</script>
+</body>
+</html>

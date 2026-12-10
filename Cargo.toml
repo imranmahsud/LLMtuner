@@ -1,0 +1,30 @@
+[package]
+name = "ag-llm"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+axum = { version = "0.7", default-features = false, features = ["http1", "json", "tokio", "query"] }
+tokio = { version = "=1.42.0", default-features = false, features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "process", "fs", "signal"] }
+mio = "=1.0.3"
+socket2 = "=0.5.8"
+tokio-stream = "0.1"
+futures-util = { version = "0.3", default-features = false, features = ["alloc", "std"] }
+bytes = "1"
+http = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_System_SystemInformation",
+    "Win32_System_JobObjects",
+    "Win32_Security",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

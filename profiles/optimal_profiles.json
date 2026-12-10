@@ -1,0 +1,571 @@
+{
+  "machines": {
+    "AMD Ryzen 5 PRO 5650U with Radeon Graphics | 6C/12T | AMD Radeon": {
+      "hardware_id": "AMD Ryzen 5 PRO 5650U with Radeon Graphics | 6C/12T | AMD Radeon",
+      "cpu_arch": "AMD Ryzen 5 PRO 5650U with Radeon Graphics",
+      "physical_cores": 6,
+      "logical_threads": 12,
+      "gpu_name": "AMD Radeon",
+      "models": {
+        "gemma-4-e2b": {
+          "model_id": "gemma-4-e2b",
+          "model_name": "Gemma-4-E2B-IT",
+          "best_setting": "AVX2 6C/12T + Native MTP",
+          "backend": "avx2",
+          "mtp_mode": "mtp3",
+          "threads_decode": 6,
+          "threads_batch": 12,
+          "ctx_size": 16384,
+          "best_read_tps": 278.9,
+          "best_write_tps": 21.5,
+          "runs": [
+            {
+              "setting": "AVX2 6C/12T (Spec OFF)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 249.4,
+              "write_tps": 18.7,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 12.43
+            },
+            {
+              "setting": "AVX2 6C/12T + Native MTP",
+              "backend": "avx2",
+              "mtp_mode": "mtp3",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 278.9,
+              "write_tps": 21.5,
+              "draft_accept_pct": 52.8,
+              "mean_accept_len": 3.05,
+              "free_ram_gib": 11.63
+            },
+            {
+              "setting": "AVX2 12T/12T (All SMT)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 12,
+              "threads_batch": 12,
+              "read_tps": 253.9,
+              "write_tps": 16.1,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 12.43
+            },
+            {
+              "setting": "Vega 7 Vulkan GPU",
+              "backend": "vulkan",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 97.8,
+              "write_tps": 17.2,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 13.11
+            }
+          ]
+        },
+        "gemma-4-e4b": {
+          "model_id": "gemma-4-e4b",
+          "model_name": "Gemma-4-E4B-IT",
+          "best_setting": "AVX2 6C/12T + Native MTP",
+          "backend": "avx2",
+          "mtp_mode": "mtp3",
+          "threads_decode": 6,
+          "threads_batch": 12,
+          "ctx_size": 16384,
+          "best_read_tps": 73.9,
+          "best_write_tps": 12.7,
+          "runs": [
+            {
+              "setting": "AVX2 6C/12T (Spec OFF)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 72.1,
+              "write_tps": 10.2,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 9.84
+            },
+            {
+              "setting": "AVX2 6C/12T + Native MTP",
+              "backend": "avx2",
+              "mtp_mode": "mtp3",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 73.9,
+              "write_tps": 12.7,
+              "draft_accept_pct": 53.8,
+              "mean_accept_len": 2.98,
+              "free_ram_gib": 9.25
+            },
+            {
+              "setting": "AVX2 12T/12T (All SMT)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 12,
+              "threads_batch": 12,
+              "read_tps": 69.2,
+              "write_tps": 9.0,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 9.83
+            },
+            {
+              "setting": "Vega 7 Vulkan GPU",
+              "backend": "vulkan",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 73.8,
+              "write_tps": 9.5,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 12.49
+            }
+          ]
+        },
+        "lfm2.5-8b-a1b": {
+          "model_id": "lfm2.5-8b-a1b",
+          "model_name": "LFM2.5-8B-A1B",
+          "best_setting": "AVX2 6C/12T (Spec OFF)",
+          "backend": "avx2",
+          "mtp_mode": "off",
+          "threads_decode": 6,
+          "threads_batch": 12,
+          "ctx_size": 16384,
+          "best_read_tps": 96.0,
+          "best_write_tps": 30.1,
+          "runs": [
+            {
+              "setting": "AVX2 6C/12T (Spec OFF)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 95.3,
+              "write_tps": 30.1,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 6.61
+            },
+            {
+              "setting": "AVX2 6C/12T + NGram Spec",
+              "backend": "avx2",
+              "mtp_mode": "ngram",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 87.9,
+              "write_tps": 26.0,
+              "draft_accept_pct": 10.0,
+              "mean_accept_len": 1.04,
+              "free_ram_gib": 6.52
+            },
+            {
+              "setting": "AVX2 12T/12T (All SMT)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 12,
+              "threads_batch": 12,
+              "read_tps": 96.0,
+              "write_tps": 26.6,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 6.59
+            },
+            {
+              "setting": "Vega 7 Vulkan GPU",
+              "backend": "vulkan",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 46.5,
+              "write_tps": 26.4,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 14.78
+            }
+          ]
+        },
+        "lfm3-1.7b": {
+          "model_id": "lfm3-1.7b",
+          "model_name": "LFM3-1.7B",
+          "best_setting": "AVX2 6C/12T (Spec OFF)",
+          "backend": "avx2",
+          "mtp_mode": "off",
+          "threads_decode": 6,
+          "threads_batch": 12,
+          "ctx_size": 16384,
+          "best_read_tps": 99.9,
+          "best_write_tps": 18.8,
+          "runs": [
+            {
+              "setting": "AVX2 6C/12T (Spec OFF)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 68.9,
+              "write_tps": 18.8,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 13.16
+            },
+            {
+              "setting": "AVX2 6C/12T + NGram Spec",
+              "backend": "avx2",
+              "mtp_mode": "ngram",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 71.1,
+              "write_tps": 18.4,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 13.15
+            },
+            {
+              "setting": "AVX2 12T/12T (All SMT)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 12,
+              "threads_batch": 12,
+              "read_tps": 67.6,
+              "write_tps": 16.9,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 13.14
+            },
+            {
+              "setting": "Vega 7 Vulkan GPU",
+              "backend": "vulkan",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 99.9,
+              "write_tps": 19.9,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 14.59
+            }
+          ]
+        },
+        "ministral-3-3b": {
+          "model_id": "ministral-3-3b",
+          "model_name": "Ministral-3-3B",
+          "best_setting": "AVX2 6C/12T (Spec OFF)",
+          "backend": "avx2",
+          "mtp_mode": "off",
+          "threads_decode": 6,
+          "threads_batch": 12,
+          "ctx_size": 16384,
+          "best_read_tps": 52.3,
+          "best_write_tps": 12.4,
+          "runs": [
+            {
+              "setting": "AVX2 6C/12T (Spec OFF)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 44.1,
+              "write_tps": 12.4,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 11.5
+            },
+            {
+              "setting": "AVX2 6C/12T + NGram Spec",
+              "backend": "avx2",
+              "mtp_mode": "ngram",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 42.5,
+              "write_tps": 12.3,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 11.46
+            },
+            {
+              "setting": "AVX2 12T/12T (All SMT)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 12,
+              "threads_batch": 12,
+              "read_tps": 43.9,
+              "write_tps": 11.4,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 11.31
+            },
+            {
+              "setting": "Vega 7 Vulkan GPU",
+              "backend": "vulkan",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 52.3,
+              "write_tps": 11.8,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 14.46
+            }
+          ]
+        },
+        "phi4-mini-reasoning": {
+          "model_id": "phi4-mini-reasoning",
+          "model_name": "Phi-4-Mini-R",
+          "best_setting": "AVX2 6C/12T (Spec OFF)",
+          "backend": "avx2",
+          "mtp_mode": "off",
+          "threads_decode": 6,
+          "threads_batch": 12,
+          "ctx_size": 16384,
+          "best_read_tps": 56.3,
+          "best_write_tps": 13.1,
+          "runs": [
+            {
+              "setting": "AVX2 6C/12T (Spec OFF)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 56.3,
+              "write_tps": 13.1,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 10.82
+            },
+            {
+              "setting": "AVX2 6C/12T + NGram Spec",
+              "backend": "avx2",
+              "mtp_mode": "ngram",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 55.3,
+              "write_tps": 13.0,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 10.8
+            },
+            {
+              "setting": "AVX2 12T/12T (All SMT)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 12,
+              "threads_batch": 12,
+              "read_tps": 54.6,
+              "write_tps": 12.2,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 10.82
+            },
+            {
+              "setting": "Vega 7 Vulkan GPU",
+              "backend": "vulkan",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 50.8,
+              "write_tps": 12.2,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 14.32
+            }
+          ]
+        },
+        "qwen3.5-2b": {
+          "model_id": "qwen3.5-2b",
+          "model_name": "Qwen3.5-2B",
+          "best_setting": "AVX2 6C/12T + NGram Spec",
+          "backend": "avx2",
+          "mtp_mode": "ngram",
+          "threads_decode": 6,
+          "threads_batch": 12,
+          "ctx_size": 16384,
+          "best_read_tps": 105.9,
+          "best_write_tps": 22.2,
+          "runs": [
+            {
+              "setting": "AVX2 6C/12T (Spec OFF)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 98.4,
+              "write_tps": 21.3,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 13.24
+            },
+            {
+              "setting": "AVX2 6C/12T + NGram Spec",
+              "backend": "avx2",
+              "mtp_mode": "ngram",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 105.9,
+              "write_tps": 22.2,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 13.21
+            },
+            {
+              "setting": "AVX2 12T/12T (All SMT)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 12,
+              "threads_batch": 12,
+              "read_tps": 102.8,
+              "write_tps": 19.5,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 13.23
+            },
+            {
+              "setting": "Vulkan GPU (AMD Radeon)",
+              "backend": "vulkan",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 100.8,
+              "write_tps": 19.4,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 13.82
+            }
+          ]
+        },
+        "qwen3.5-4b": {
+          "model_id": "qwen3.5-4b",
+          "model_name": "Qwen3.5-4B",
+          "best_setting": "AVX2 6C/12T (Spec OFF)",
+          "backend": "avx2",
+          "mtp_mode": "off",
+          "threads_decode": 6,
+          "threads_batch": 12,
+          "ctx_size": 16384,
+          "best_read_tps": 48.7,
+          "best_write_tps": 11.1,
+          "runs": [
+            {
+              "setting": "AVX2 6C/12T (Spec OFF)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 48.5,
+              "write_tps": 11.1,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 10.64
+            },
+            {
+              "setting": "AVX2 6C/12T + NGram Spec",
+              "backend": "avx2",
+              "mtp_mode": "ngram",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 47.8,
+              "write_tps": 11.0,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 10.68
+            },
+            {
+              "setting": "AVX2 12T/12T (All SMT)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 12,
+              "threads_batch": 12,
+              "read_tps": 48.2,
+              "write_tps": 10.2,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 10.67
+            },
+            {
+              "setting": "Vega 7 Vulkan GPU",
+              "backend": "vulkan",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 48.7,
+              "write_tps": 9.7,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 14.12
+            }
+          ]
+        },
+        "qwen4-35b-a3b": {
+          "model_id": "qwen4-35b-a3b",
+          "model_name": "Qwen4-35B-A3B",
+          "best_setting": "AVX2 6C/12T + Native MTP",
+          "backend": "avx2",
+          "mtp_mode": "mtp3",
+          "threads_decode": 6,
+          "threads_batch": 12,
+          "ctx_size": 16384,
+          "best_read_tps": 30.6,
+          "best_write_tps": 9.3,
+          "runs": [
+            {
+              "setting": "AVX2 6C/12T (Spec OFF)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 29.8,
+              "write_tps": 9.3,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 6.26
+            },
+            {
+              "setting": "AVX2 6C/12T + Native MTP",
+              "backend": "avx2",
+              "mtp_mode": "mtp3",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 28.0,
+              "write_tps": 9.3,
+              "draft_accept_pct": 69.9,
+              "mean_accept_len": 3.02,
+              "free_ram_gib": 4.45
+            },
+            {
+              "setting": "AVX2 12T/12T (All SMT)",
+              "backend": "avx2",
+              "mtp_mode": "off",
+              "threads_decode": 12,
+              "threads_batch": 12,
+              "read_tps": 30.6,
+              "write_tps": 8.6,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 6.19
+            },
+            {
+              "setting": "Vega 7 Vulkan GPU",
+              "backend": "vulkan",
+              "mtp_mode": "off",
+              "threads_decode": 6,
+              "threads_batch": 12,
+              "read_tps": 15.9,
+              "write_tps": 3.7,
+              "draft_accept_pct": 0.0,
+              "mean_accept_len": 1.0,
+              "free_ram_gib": 9.63
+            }
+          ]
+        }
+      }
+    }
+  }
+}

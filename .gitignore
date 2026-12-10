@@ -1,0 +1,37 @@
+# Rust build artifacts & binaries
+/target/
+*.exe
+*.dll
+*.pdb
+*.d
+
+# Local LLM weights & download state (do not commit models)
+/models/
+*.gguf
+*.bin
+*.safetensors
+
+# Prebuilt llama.cpp backend binaries (download separately)
+/engine/
+
+# Distribution archives & portable builds
+/dist/
+*.zip
+*.tar.gz
+
+# Python cache & virtual environments
+/__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Personal screenshots & local OS/editor files
+Screenshot_*
+*.jpg
+*.png
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
