@@ -508,32 +508,44 @@ async fn openai_chat_completions(
             obj.insert("stream_options".to_string(), Value::Object(so));
         }
 
-        // Apply recommended Qwen4 / Qwen3.5 sampling & reasoning_effort defaults
+        // Apply recommended Qwen4 / Qwen3.5 sampling & normalize reasoning_effort
+        let raw_effort = obj
+            .get("reasoning_effort")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_ascii_lowercase());
         let think_on = obj
             .get("chat_template_kwargs")
             .and_then(|k| k.get("enable_thinking"))
             .and_then(|v| v.as_bool())
-            .or_else(|| {
-                obj.get("reasoning_effort")
-                    .and_then(|v| v.as_str())
-                    .map(|s| s != "off" && s != "none")
-            })
+            .or_else(|| raw_effort.as_deref().map(|s| s != "off" && s != "none"))
             .unwrap_or(false);
-        let effort_val = if think_on { "high" } else { "off" };
-        if !obj.contains_key("reasoning_effort") {
-            obj.insert(
-                "reasoning_effort".to_string(),
-                Value::String(effort_val.to_string()),
-            );
-        }
+        let effort_val = match raw_effort.as_deref() {
+            Some("off") | Some("none") => "off",
+            Some("minimal") | Some("low") => "low",
+            Some("medium") | Some("high") => "high",
+            Some("xhigh") | Some("max") | Some("ultra") => "xhigh",
+            _ => {
+                if think_on {
+                    "high"
+                } else {
+                    "off"
+                }
+            }
+        };
+        obj.insert(
+            "reasoning_effort".to_string(),
+            Value::String(effort_val.to_string()),
+        );
         let mut ctk = obj
             .remove("chat_template_kwargs")
             .and_then(|v| v.as_object().cloned())
             .unwrap_or_default();
         ctk.entry("enable_thinking".to_string())
             .or_insert(Value::Bool(think_on));
-        ctk.entry("reasoning_effort".to_string())
-            .or_insert(Value::String(effort_val.to_string()));
+        ctk.insert(
+            "reasoning_effort".to_string(),
+            Value::String(effort_val.to_string()),
+        );
         obj.insert("chat_template_kwargs".to_string(), Value::Object(ctk));
 
         if !obj.contains_key("temperature") {
