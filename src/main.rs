@@ -63,6 +63,34 @@ fn write_active_endpoint(root: &Path, host: &str, port: u16, backend_port: u16) 
     if let Ok(s) = serde_json::to_string_pretty(&payload) {
         let _ = std::fs::write(p, s);
     }
+
+    // Keep OpenCode's llmtuner provider baseURL synced to the live bound port
+    if let Ok(home) = std::env::var("USERPROFILE") {
+        let oc_path = std::path::PathBuf::from(home)
+            .join(".config")
+            .join("opencode")
+            .join("opencode.json");
+        if let Ok(raw) = std::fs::read_to_string(&oc_path) {
+            if let Ok(mut doc) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if let Some(opts) = doc
+                    .pointer_mut("/provider/llmtuner/options")
+                    .and_then(|v| v.as_object_mut())
+                {
+                    let target_url = format!("http://{host}:{port}/v1");
+                    let cur_url = opts
+                        .get("baseURL")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    if cur_url != target_url {
+                        opts.insert("baseURL".to_string(), serde_json::Value::String(target_url));
+                        if let Ok(updated) = serde_json::to_string_pretty(&doc) {
+                            let _ = std::fs::write(&oc_path, updated);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 async fn bind_gateway_listener(host: &str, preferred_port: u16, strict_port: bool) -> (TcpListener, u16) {

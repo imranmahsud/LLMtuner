@@ -109,7 +109,26 @@ Load all three protocol environment variables in PowerShell:
    ```powershell
    $env:OLLAMA_HOST = "http://127.0.0.1:8080"
    ```
-4. **Python Zero-Dependency Client & Native CLI**:
+4. **OpenCode (Desktop & CLI)**:
+   Configure `%USERPROFILE%\.config\opencode\opencode.json` with `@ai-sdk/openai-compatible` (LLMtuner automatically keeps `provider.llmtuner.options.baseURL` synced to the active bound port):
+   ```json
+   {
+     "$schema": "https://opencode.ai/config.json",
+     "provider": {
+       "llmtuner": {
+         "npm": "@ai-sdk/openai-compatible",
+         "name": "LLMtuner Local",
+         "options": { "baseURL": "http://127.0.0.1:8080/v1", "apiKey": "LLMtuner-local" },
+         "models": {
+           "gemma-4-e2b": { "name": "Gemma 4 E2B (Fast)", "limit": { "context": 16384, "output": 4096 } },
+           "default": { "name": "LLMtuner Active (Auto)", "limit": { "context": 16384, "output": 4096 } }
+         }
+       }
+     }
+   }
+   ```
+   Use `llmtuner/gemma-4-e2b` for fast prompt prefill (~140–252 tok/s) on multi-thousand-token agentic prompts.
+5. **Python Zero-Dependency Client & Native CLI**:
    ```powershell
    python llmtuner_harness.py
    .\LLMtuner.exe run "Write a lock-free C11 SPSC ring buffer"
@@ -147,3 +166,17 @@ Load all three protocol environment variables in PowerShell:
 ├── start-llmtuner.bat              # Server & HUD launcher
 └── harness-env.ps1               # PowerShell environment setup for harnesses
 ```
+
+---
+
+## 7. Recent Changes
+
+- **SSE Streaming Reliability (`src/gateway.rs`)**:
+  - Added 5-second `: keepalive` SSE comments during long prompt prefill so HTTP clients (OpenCode/Bun/undici) do not time out before the first token.
+  - Fixed chunked HTTP trailer parsing in `open_backend_sse_lines` to consume trailing line endings safely via `read_line`.
+  - Guaranteed a `finish_reason: "stop"` chunk and `data: [DONE]` terminator if the backend stream ends early, preventing `OpenAI Chat stream ended without finish_reason` errors.
+  - Mapped `max_completion_tokens` to `max_tokens` when `max_tokens` is omitted.
+- **Unified KV Cache & Multi-Slot Reuse (`src/engine.rs`)**:
+  - Switched `llama-server` from `-np 1` to `-np 2 -kvu --cache-reuse 256` so background requests (such as OpenCode title generation) do not evict the primary session's cached prompt prefix.
+- **Automatic OpenCode Endpoint Sync (`src/main.rs`)**:
+  - Syncs `provider.llmtuner.options.baseURL` in `%USERPROFILE%\.config\opencode\opencode.json` to the active gateway port on startup, preventing `ECONNREFUSED` on port fallback.

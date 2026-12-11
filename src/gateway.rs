@@ -475,11 +475,68 @@ async fn openai_models(State(st): State<Arc<AppState>>) -> Response {
     with_cors(Json(json!({ "object": "list", "data": data })).into_response())
 }
 
+fn sanitize_messages_for_text_model(body: &mut Value) {
+    let Some(msgs) = body.get_mut("messages").and_then(|m| m.as_array_mut()) else {
+        return;
+    };
+    for msg in msgs.iter_mut() {
+        let Some(parts) = msg.get("content").and_then(|c| c.as_array()).cloned() else {
+            continue;
+        };
+        let mut texts = Vec::new();
+        let mut had_image = false;
+        for p in parts {
+            let ptype = p.get("type").and_then(|t| t.as_str()).unwrap_or("");
+            if ptype == "text" || ptype == "input_text" {
+                if let Some(t) = p.get("text").and_then(|v| v.as_str()) {
+                    if !t.is_empty() {
+                        texts.push(t.to_string());
+                    }
+                }
+            } else if ptype == "image_url" || ptype == "image" || ptype == "input_image" {
+                had_image = true;
+            }
+        }
+        if had_image {
+            if texts.is_empty() {
+                texts.push("[image omitted — local model is text-only]".to_string());
+            } else {
+                texts.push("[image omitted — local model is text-only]".to_string());
+            }
+            if let Some(mobj) = msg.as_object_mut() {
+                mobj.insert("content".to_string(), Value::String(texts.join("\n")));
+            }
+        }
+    }
+}
+
 async fn openai_chat_completions(
     State(st): State<Arc<AppState>>,
     _headers: HeaderMap,
     Json(mut body): Json<Value>,
 ) -> Response {
+    if let Some(req_model) = body
+        .get("model")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().to_string())
+    {
+        let clean_id = req_model
+            .strip_prefix("llmtuner/")
+            .unwrap_or(&req_model)
+            .to_string();
+        let cur_active = st.engine.config.read().await.model_id.clone();
+        if clean_id != "default" && clean_id != cur_active {
+            let is_known_ready = st
+                .engine
+                .discover_models()
+                .iter()
+                .any(|m| m.id == clean_id && m.ready);
+            if is_known_ready {
+                let _ = st.engine.select_model_with_optimal_profile(&clean_id).await;
+            }
+        }
+    }
+
     if let Err(e) = st.engine.wait_until_ready(60).await {
         return with_cors(
             (
@@ -491,6 +548,7 @@ async fn openai_chat_completions(
     }
 
     let active_id = st.engine.config.read().await.model_id.clone();
+    sanitize_messages_for_text_model(&mut body);
     let is_stream = body
         .get("stream")
         .and_then(|v| v.as_bool())
@@ -499,6 +557,11 @@ async fn openai_chat_completions(
     if let Some(obj) = body.as_object_mut() {
         obj.insert("model".to_string(), Value::String(active_id));
         obj.insert("timings_per_token".to_string(), Value::Bool(true));
+        if !obj.contains_key("max_tokens") {
+            if let Some(mct) = obj.get("max_completion_tokens").cloned() {
+                obj.insert("max_tokens".to_string(), mct);
+            }
+        }
         if is_stream {
             let mut so = obj
                 .remove("stream_options")
@@ -1643,8 +1706,16 @@ async fn open_backend_sse_lines(
     body: &Value,
 ) -> Result<tokio::sync::mpsc::Receiver<String>, String> {
     let payload = serde_json::to_vec(body).map_err(|e| e.to_string())?;
-    let (_code, chunked, _clen, mut reader) =
+    let (code, chunked, clen, mut reader) =
         open_backend_http(engine.backend_port, path, &payload).await?;
+
+    if code >= 400 {
+        let err_bytes = read_full_http_body(chunked, clen, reader)
+            .await
+            .unwrap_or_default();
+        let err_txt = String::from_utf8_lossy(&err_bytes).to_string();
+        return Err(format!("Backend HTTP {code}: {err_txt}"));
+    }
 
     let (tx, rx) = tokio::sync::mpsc::channel::<String>(128);
     tokio::spawn(async move {
@@ -1666,8 +1737,9 @@ async fn open_backend_sse_lines(
                 if reader.read_exact(&mut chunk).await.is_err() {
                     break;
                 }
-                let mut crlf = [0_u8; 2];
-                let _ = reader.read_exact(&mut crlf).await;
+                // Consume the chunk's trailing CRLF (or LF) safely without over-reading
+                let mut trailer = String::new();
+                let _ = reader.read_line(&mut trailer).await;
 
                 for &b in &chunk {
                     if b == b'\n' {
@@ -1727,60 +1799,137 @@ async fn proxy_sse_with_telemetry(
         }
     };
 
+    let active_model = body
+        .get("model")
+        .and_then(|v| v.as_str())
+        .unwrap_or("default")
+        .to_string();
     let (tx, rx) = tokio::sync::mpsc::channel::<Result<Bytes, std::io::Error>>(128);
     tokio::spawn(async move {
         let mut first_delta = true;
         let t_req = std::time::Instant::now();
         let mut live_toks: u64 = 0;
         let mut t_first_tok: Option<std::time::Instant> = None;
+        let mut saw_finish_reason = false;
+        let mut saw_done = false;
+        let mut keepalive = tokio::time::interval(std::time::Duration::from_secs(5));
+        keepalive.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        keepalive.tick().await; // consume immediate first tick
 
-        while let Some(line) = lines_rx.recv().await {
+        loop {
+            let line = tokio::select! {
+                _ = keepalive.tick() => {
+                    // SSE comment keeps HTTP clients (OpenCode/Bun/undici) alive during long prompt prefill
+                    if tx.send(Ok(Bytes::from_static(b": keepalive\n\n"))).await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                maybe_line = lines_rx.recv() => {
+                    match maybe_line {
+                        Some(l) => l,
+                        None => break,
+                    }
+                }
+            };
+
             let trimmed = line.trim();
             if trimmed.starts_with("data:") {
                 let data_str = trimmed.trim_start_matches("data:").trim();
-                if data_str != "[DONE]" {
-                    if let Ok(val) = serde_json::from_str::<Value>(data_str) {
-                        engine.update_timings_from_json(&val).await;
-                        let has_tok = val
-                            .pointer("/choices/0/delta/content")
+                if data_str == "[DONE]" {
+                    saw_done = true;
+                } else if let Ok(val) = serde_json::from_str::<Value>(data_str) {
+                    engine.update_timings_from_json(&val).await;
+                    if val
+                        .pointer("/choices/0/finish_reason")
+                        .and_then(|v| v.as_str())
+                        .map(|s| !s.is_empty())
+                        .unwrap_or(false)
+                    {
+                        saw_finish_reason = true;
+                    }
+                    let has_tok = val
+                        .pointer("/choices/0/delta/content")
+                        .and_then(|v| v.as_str())
+                        .map(|s| !s.is_empty())
+                        .unwrap_or(false)
+                        || val
+                            .pointer("/choices/0/delta/reasoning_content")
                             .and_then(|v| v.as_str())
                             .map(|s| !s.is_empty())
                             .unwrap_or(false)
-                            || val
-                                .pointer("/choices/0/delta/reasoning_content")
-                                .and_then(|v| v.as_str())
-                                .map(|s| !s.is_empty())
-                                .unwrap_or(false);
+                        || val
+                            .pointer("/choices/0/delta/tool_calls")
+                            .and_then(|v| v.as_array())
+                            .map(|a| !a.is_empty())
+                            .unwrap_or(false);
 
-                        if has_tok {
-                            live_toks += 1;
-                            if first_delta {
-                                first_delta = false;
-                                let ttft = t_req.elapsed().as_secs_f64();
-                                t_first_tok = Some(std::time::Instant::now());
+                    if has_tok {
+                        live_toks += 1;
+                        if first_delta {
+                            first_delta = false;
+                            let ttft = t_req.elapsed().as_secs_f64();
+                            t_first_tok = Some(std::time::Instant::now());
+                            let mut t = engine.telemetry.write().await;
+                            t.state = "WRITING".to_string();
+                            if t.read_seconds == 0.0 {
+                                t.read_seconds = (ttft * 100.0).round() / 100.0;
+                            }
+                        } else if let Some(t0) = t_first_tok {
+                            let dt = t0.elapsed().as_secs_f64();
+                            if dt > 0.08 && val.get("timings").is_none() {
                                 let mut t = engine.telemetry.write().await;
-                                t.state = "WRITING".to_string();
-                                if t.read_seconds == 0.0 {
-                                    t.read_seconds = (ttft * 100.0).round() / 100.0;
-                                }
-                            } else if let Some(t0) = t_first_tok {
-                                let dt = t0.elapsed().as_secs_f64();
-                                if dt > 0.08 && val.get("timings").is_none() {
-                                    let mut t = engine.telemetry.write().await;
-                                    t.write_tokens = live_toks;
-                                    t.write_seconds = (dt * 100.0).round() / 100.0;
-                                    t.write_tok_per_sec =
-                                        (((live_toks as f64) / dt) * 10.0).round() / 10.0;
-                                }
+                                t.write_tokens = live_toks;
+                                t.write_seconds = (dt * 100.0).round() / 100.0;
+                                t.write_tok_per_sec =
+                                    (((live_toks as f64) / dt) * 10.0).round() / 10.0;
                             }
                         }
                     }
                 }
             }
+            if trimmed == "data: [DONE]" && !saw_finish_reason {
+                // Guarantee a finish_reason chunk before [DONE] so OpenAI SDKs (e.g. OpenCode) never reject the stream
+                let fallback_chunk = json!({
+                    "id": "chatcmpl-llmtuner-finish",
+                    "object": "chat.completion.chunk",
+                    "created": 1765000000,
+                    "model": active_model,
+                    "choices": [{
+                        "index": 0,
+                        "delta": {},
+                        "finish_reason": "stop"
+                    }]
+                });
+                let _ = tx
+                    .send(Ok(Bytes::from(format!("data: {fallback_chunk}\n\n"))))
+                    .await;
+                saw_finish_reason = true;
+            }
             let out_line = format!("{line}\n");
             if tx.send(Ok(Bytes::from(out_line))).await.is_err() {
                 break;
             }
+        }
+
+        if !saw_finish_reason {
+            let fallback_chunk = json!({
+                "id": "chatcmpl-llmtuner-finish",
+                "object": "chat.completion.chunk",
+                "created": 1765000000,
+                "model": active_model,
+                "choices": [{
+                    "index": 0,
+                    "delta": {},
+                    "finish_reason": "stop"
+                }]
+            });
+            let _ = tx
+                .send(Ok(Bytes::from(format!("data: {fallback_chunk}\n\n"))))
+                .await;
+        }
+        if !saw_done {
+            let _ = tx.send(Ok(Bytes::from_static(b"data: [DONE]\n\n"))).await;
         }
         mark_ready(&engine).await;
     });
